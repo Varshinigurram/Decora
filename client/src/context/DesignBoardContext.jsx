@@ -7,7 +7,7 @@ import { calculateConfiguredPrice } from '../utils/pricingEngine';
 const DesignBoardContext = createContext(null);
 
 export function DesignBoardProvider({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [boards, setBoards] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,12 +17,22 @@ export function DesignBoardProvider({ children }) {
     designBoardService.setAuthMode(isAuthenticated);
   }, [isAuthenticated]);
 
-  // Initial load from persistence service
+  // Initial load from persistence service (authenticated users only)
   const refreshBoards = useCallback(async () => {
+    if (isAuthLoading) return;
+
+    if (!isAuthenticated) {
+      designBoardService.setAuthMode(false);
+      setBoards([]);
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
+
     try {
       setIsLoading(true);
       setError(null);
-      designBoardService.setAuthMode(isAuthenticated);
+      designBoardService.setAuthMode(true);
       const data = await designBoardService.getBoards();
       setBoards(data);
     } catch (err) {
@@ -31,7 +41,7 @@ export function DesignBoardProvider({ children }) {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isAuthLoading]);
 
   useEffect(() => {
     refreshBoards();

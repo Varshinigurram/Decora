@@ -1,38 +1,34 @@
 import React from 'react';
 import HeroSection from '../components/home/HeroSection';
-import DesignPillars from '../components/home/DesignPillars';
-import RoomCategories from '../components/home/RoomCategories';
-import FeaturedCollection from '../components/home/FeaturedCollection';
-import SeasonalOffersSection from '../components/home/SeasonalOffersSection';
-import CustomizerPromo from '../components/home/CustomizerPromo';
 import InspirationPreview from '../components/home/InspirationPreview';
+import FeaturedCollection from '../components/home/FeaturedCollection';
+import CustomizerPromo from '../components/home/CustomizerPromo';
+import RoomPlannerSection from '../components/home/RoomPlannerSection';
+import SeasonalOffersSection from '../components/home/SeasonalOffersSection';
 import ConsultationCTA from '../components/home/ConsultationCTA';
 
 export default function HomePage() {
   return (
     <div className="space-y-0">
-      {/* 1. Hero Architectural Stage */}
+      {/* Editorial Hero */}
       <HeroSection />
 
-      {/* 2. Foundational Design & Engineering Pillars */}
-      <DesignPillars />
-
-      {/* 3. Room Categories Showcase */}
-      <RoomCategories />
-
-      {/* 4. Featured Configurable Furniture Collection */}
-      <FeaturedCollection />
-
-      {/* 4.5. Seasonal & Festive Offers */}
-      <SeasonalOffersSection />
-
-      {/* 5. Interactive Material Customizer Teaser */}
-      <CustomizerPromo />
-
-      {/* 6. Curated Interior Inspiration & Aesthetic Lookbooks */}
+      {/* Explore by Style */}
       <InspirationPreview />
 
-      {/* 7. Design Consultation & Architectural Advisory CTA */}
+      {/* Featured Furniture */}
+      <FeaturedCollection />
+
+      {/* Furniture Customization */}
+      <CustomizerPromo />
+
+      {/* Room Planning */}
+      <RoomPlannerSection />
+
+      {/* Seasonal & Festive Offers (auto-hides when none active) */}
+      <SeasonalOffersSection />
+
+      {/* Design Consultation */}
       <ConsultationCTA />
     </div>
   );

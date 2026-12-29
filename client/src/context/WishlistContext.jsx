@@ -1,22 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './AuthContext';
+import { useAuthGate } from './AuthGateContext';
 import { wishlistService } from '../services/wishlistService';
 
 const WishlistContext = createContext(null);
 
-const STORAGE_KEY = 'decora_wishlist_ids';
-
 export function WishlistProvider({ children }) {
-  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const [wishlistIds, setWishlistIds] = useState(() => {
-    try {
-      const guestIds = wishlistService.getGuestWishlistIds();
-      return new Set(guestIds);
-    } catch (e) {
-      console.warn('Unable to load wishlist from localStorage:', e);
-    }
-    return new Set();
-  });
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { requireAuth, consumePendingAction } = useAuthGate();
+  const [wishlistIds, setWishlistIds] = useState(() => new Set());
 
   const [isLoading, setIsLoading] = useState(false);
   const isSyncingRef = useRef(false);
@@ -31,7 +23,7 @@ export function WishlistProvider({ children }) {
       setIsLoading(true);
       isSyncingRef.current = true;
 
-      // 1. Check for guest items to migrate (supports current & legacy keys)
+      // 1. Migrate any legacy guest items safely (if present from prior sessions)
       let guestIds = [];
       try {
         guestIds = wishlistService.getGuestWishlistIds();
@@ -41,25 +33,37 @@ export function WishlistProvider({ children }) {
 
       let data;
       if (guestIds.length > 0) {
-        // Sync guest items to account
         data = await wishlistService.syncWishlist(guestIds);
-        // Clear local guest storage only after successful server confirmation
         wishlistService.clearGuestStorage();
       } else {
-        // Retrieve account wishlist
         data = await wishlistService.getWishlist();
       }
 
-      if (data && Array.isArray(data.productIds)) {
-        setWishlistIds(new Set(data.productIds));
+      let nextIds = new Set(Array.isArray(data?.productIds) ? data.productIds : []);
+
+      // 2. Execute any explicitly requested pending wishlist action once
+      const pending = consumePendingAction('wishlist_add');
+      if (pending?.productId && !nextIds.has(pending.productId)) {
+        try {
+          const addedData = await wishlistService.addItem(pending.productId);
+          if (addedData && Array.isArray(addedData.productIds)) {
+            nextIds = new Set(addedData.productIds);
+          } else {
+            nextIds.add(pending.productId);
+          }
+        } catch (addErr) {
+          console.error('Failed to complete pending wishlist save:', addErr);
+        }
       }
+
+      setWishlistIds(nextIds);
     } catch (err) {
       console.error('Failed to sync authenticated wishlist with server:', err);
     } finally {
       setIsLoading(false);
       isSyncingRef.current = false;
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, consumePendingAction]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -68,25 +72,24 @@ export function WishlistProvider({ children }) {
       wasAuthenticatedRef.current = true;
       loadUserWishlist();
     } else if (wasAuthenticatedRef.current) {
-      // User just logged out: clear in-memory wishlist so it does not leak into guest localStorage or next user
       wasAuthenticatedRef.current = false;
+      setWishlistIds(new Set());
+    } else {
       setWishlistIds(new Set());
     }
   }, [isAuthenticated, isAuthLoading, loadUserWishlist]);
 
-  // Persist guest wishlist to localStorage when unauthenticated
-  useEffect(() => {
-    if (!isAuthLoading && !isAuthenticated && !wasAuthenticatedRef.current) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(wishlistIds)));
-      } catch (e) {
-        console.warn('Unable to persist wishlist to localStorage:', e);
-      }
-    }
-  }, [wishlistIds, isAuthenticated, isAuthLoading]);
-
   const toggleWishlist = async (productId) => {
     if (!productId) return;
+
+    if (!isAuthenticated) {
+      requireAuth({
+        title: 'Save Your Favourites',
+        description: 'Sign in or create an account to save furniture pieces to your personal wishlist.',
+        pendingAction: { type: 'wishlist_add', productId },
+      });
+      return;
+    }
 
     // Optimistic UI update
     const previous = new Set(wishlistIds);
@@ -99,35 +102,41 @@ export function WishlistProvider({ children }) {
     }
     setWishlistIds(next);
 
-    // If authenticated, sync with server
-    if (isAuthenticated) {
-      try {
-        await wishlistService.toggleWishlist(productId);
-      } catch (err) {
-        console.error('Wishlist server toggle failed, rolling back:', err);
-        setWishlistIds(previous);
-      }
+    try {
+      await wishlistService.toggleWishlist(productId);
+    } catch (err) {
+      console.error('Wishlist server toggle failed, rolling back:', err);
+      setWishlistIds(previous);
     }
   };
 
   const isInWishlist = (productId) => {
-    if (!productId) return false;
+    if (!isAuthenticated || !productId) return false;
     return wishlistIds.has(productId);
   };
 
   const addToWishlist = async (productId) => {
-    if (!productId || wishlistIds.has(productId)) return;
+    if (!productId) return;
+
+    if (!isAuthenticated) {
+      requireAuth({
+        title: 'Save Your Favourites',
+        description: 'Sign in or create an account to save furniture pieces to your personal wishlist.',
+        pendingAction: { type: 'wishlist_add', productId },
+      });
+      return;
+    }
+
+    if (wishlistIds.has(productId)) return;
 
     const previous = new Set(wishlistIds);
     setWishlistIds(new Set(previous).add(productId));
 
-    if (isAuthenticated) {
-      try {
-        await wishlistService.addItem(productId);
-      } catch (err) {
-        console.error('Wishlist server add failed, rolling back:', err);
-        setWishlistIds(previous);
-      }
+    try {
+      await wishlistService.addItem(productId);
+    } catch (err) {
+      console.error('Wishlist server add failed, rolling back:', err);
+      setWishlistIds(previous);
     }
   };
 

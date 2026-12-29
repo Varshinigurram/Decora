@@ -5,6 +5,7 @@ import PriceDisplay from '../common/PriceDisplay';
 import Button from '../common/Button';
 import AddToBoardModal from '../designBoards/AddToBoardModal';
 import { useWishlist } from '../../context/WishlistContext';
+import { useAuthGate } from '../../context/AuthGateContext';
 import { formatINR } from '../../utils/formatters';
 import { calculateConfiguredPrice } from '../../utils/pricingEngine';
 
@@ -16,6 +17,7 @@ export default function PriceBreakdownCard({
 }) {
   const navigate = useNavigate();
   const { isInWishlist, toggleWishlist, addToWishlist } = useWishlist();
+  const { requireAuth } = useAuthGate();
   const [savedFeedback, setSavedFeedback] = useState(false);
 
   const inWishlist = product ? isInWishlist(product.id) : false;
@@ -40,6 +42,12 @@ export default function PriceBreakdownCard({
 
   const handleOpenAddToBoard = () => {
     if (!product) return;
+
+    const allowed = requireAuth({
+      title: 'Save to a Design Board',
+      description: 'Sign in or create an account to save this custom configuration to a design board.',
+    });
+    if (!allowed) return;
 
     // Strict recalculation using pricingEngine to guarantee exact additive unit pricing
     const currentConfig = {
@@ -95,11 +103,21 @@ export default function PriceBreakdownCard({
 
   const handleSaveConfiguration = () => {
     if (!product) return;
-    addToWishlist(product.id);
-    setSavedFeedback(true);
-    setTimeout(() => {
-      setSavedFeedback(false);
-    }, 2800);
+    const allowed = requireAuth(
+      {
+        title: 'Save Your Favourites',
+        description: 'Sign in or create an account to save furniture pieces to your personal wishlist.',
+        pendingAction: { type: 'wishlist_add', productId: product.id },
+      },
+      () => {
+        addToWishlist(product.id);
+        setSavedFeedback(true);
+        setTimeout(() => {
+          setSavedFeedback(false);
+        }, 2800);
+      }
+    );
+    if (!allowed) return;
   };
 
   const handleNavigateRoomPlanner = () => {

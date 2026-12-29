@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/common/Button';
 
@@ -7,19 +8,53 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HAS_LETTER_REGEX = /[a-zA-Z]/;
 const HAS_DIGIT_REGEX = /[0-9]/;
 
+function resolveReturnTarget(from) {
+  if (!from) return null;
+  const pathname = typeof from === 'string' ? from : from.pathname;
+  const search = typeof from === 'object' && typeof from.search === 'string' ? from.search : '';
+  if (
+    pathname &&
+    typeof pathname === 'string' &&
+    pathname.startsWith('/') &&
+    !pathname.startsWith('//') &&
+    pathname !== '/login' &&
+    pathname !== '/register'
+  ) {
+    return `${pathname}${search}`;
+  }
+  return null;
+}
+
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     password: '',
   });
-
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const authMessage = location.state?.authMessage;
+  const returnTarget = resolveReturnTarget(location.state?.from);
+
+  // Do not leave an already-authenticated user on /register
+  useEffect(() => {
+    if (!isAuthLoading && isAuthenticated && !isSubmitting) {
+      if (returnTarget) {
+        navigate(returnTarget, { replace: true });
+      } else if (user?.role === 'admin') {
+        navigate('/admin', { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
+    }
+  }, [isAuthLoading, isAuthenticated, isSubmitting, returnTarget, user?.role, navigate]);
 
   const validate = () => {
     const errors = {};
@@ -79,8 +114,11 @@ export default function RegisterPage() {
         password: formData.password,
       });
 
-      // Customer account created and authenticated -> proceed to Design Boards
-      navigate('/boards', { replace: true });
+      if (returnTarget) {
+        navigate(returnTarget, { replace: true });
+      } else {
+        navigate('/boards', { replace: true });
+      }
     } catch (err) {
       const message =
         err.response?.data?.message ||
@@ -92,7 +130,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16 space-y-8">
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-8">
       <div className="text-center space-y-2">
         <span className="font-serif text-3xl font-semibold tracking-wider text-charcoal">
           DÉCORA
@@ -101,11 +139,18 @@ export default function RegisterPage() {
           Create Your Account
         </h1>
         <p className="text-xs text-charcoal-muted">
-          Persist custom variants, create design boards, and plan your living spaces.
+          Save favourites, curate design boards, and plan your living spaces.
         </p>
       </div>
 
-      <div className="bg-white border border-sand/40 rounded p-8 space-y-5 shadow-subtle">
+      <div className="bg-white border border-sand/40 rounded p-6 sm:p-8 space-y-5 shadow-subtle">
+        {authMessage && !serverError && (
+          <div className="p-3 bg-ivory-subtle border border-sand/60 rounded text-xs text-charcoal flex items-start gap-2">
+            <Lock className="w-3.5 h-3.5 text-forest shrink-0 mt-0.5" />
+            <span>{authMessage}</span>
+          </div>
+        )}
+
         {serverError && (
           <div
             role="alert"
@@ -121,7 +166,7 @@ export default function RegisterPage() {
               htmlFor="register-fullname"
               className="block text-xs uppercase tracking-wider text-taupe mb-1"
             >
-              Full Name:
+              Full Name
             </label>
             <input
               id="register-fullname"
@@ -148,7 +193,7 @@ export default function RegisterPage() {
               htmlFor="register-email"
               className="block text-xs uppercase tracking-wider text-taupe mb-1"
             >
-              Email Address:
+              Email Address
             </label>
             <input
               id="register-email"
@@ -175,23 +220,33 @@ export default function RegisterPage() {
               htmlFor="register-password"
               className="block text-xs uppercase tracking-wider text-taupe mb-1"
             >
-              Password:
+              Password
             </label>
-            <input
-              id="register-password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="At least 8 characters with letters & numbers"
-              className={`w-full px-3.5 py-2.5 border rounded bg-white text-sm focus:outline-none focus:ring-1 ${
-                fieldErrors.password
-                  ? 'border-red-400 focus:ring-red-400'
-                  : 'border-sand focus:ring-forest'
-              }`}
-            />
+            <div className="relative">
+              <input
+                id="register-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="At least 8 characters with letters & numbers"
+                className={`w-full pl-3.5 pr-10 py-2.5 border rounded bg-white text-sm focus:outline-none focus:ring-1 ${
+                  fieldErrors.password
+                    ? 'border-red-400 focus:ring-red-400'
+                    : 'border-sand focus:ring-forest'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-taupe hover:text-charcoal transition-colors"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             {fieldErrors.password && (
               <p className="text-[11px] text-red-600 mt-1">{fieldErrors.password}</p>
             )}
@@ -212,9 +267,13 @@ export default function RegisterPage() {
         </form>
 
         <p className="text-center text-xs text-charcoal-muted pt-2">
-          Already registered?{' '}
-          <Link to="/login" className="text-forest font-medium hover:underline">
-            Log in here
+          Already have an account?{' '}
+          <Link
+            to="/login"
+            state={location.state}
+            className="text-forest font-medium hover:underline"
+          >
+            Sign in here
           </Link>
         </p>
       </div>

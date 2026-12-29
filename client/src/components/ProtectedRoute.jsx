@@ -10,7 +10,11 @@ import { useAuth } from '../context/AuthContext';
  * @param {React.ReactNode} props.children
  * @param {boolean} [props.adminOnly=false] - When true, requires role === 'admin'
  */
-export default function ProtectedRoute({ children, adminOnly = false }) {
+export default function ProtectedRoute({
+  children,
+  adminOnly = false,
+  authMessage = 'Please sign in or create an account to access this personal workspace.',
+}) {
   const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
@@ -27,7 +31,7 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
 
   // Unauthenticated visitors are redirected to /login with return destination preserved
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location, authMessage }} replace />;
   }
 
   // Non-admin customers attempting to access admin-only routes are redirected to home

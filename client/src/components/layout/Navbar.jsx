@@ -25,10 +25,14 @@ export default function Navbar() {
   const primaryNavLinks = [
     { label: 'Home', path: '/', icon: Home, exact: true },
     { label: 'Inspiration', path: '/inspiration', icon: Compass },
-    { label: 'Catalog', path: '/catalog', icon: Layers },
-    { label: 'Customizer', path: '/customizer', icon: Sliders },
+    { label: 'Furniture', path: '/catalog', icon: Layers },
+    { label: 'Design Boards', path: '/boards', icon: Layout },
+  ];
+
+  const mobileSecondaryLinks = [
+    { label: 'Customize Furniture', path: '/customizer', icon: Sliders },
     { label: 'Customize & Arrange', path: '/room-planner', icon: Layout },
-    { label: 'Design Boards', path: '/boards', icon: Layers },
+    { label: 'Consultation', path: '/consultation', icon: MessageSquare },
   ];
 
   const isLinkActive = (path, exact) => {
@@ -73,7 +77,7 @@ export default function Navbar() {
         </nav>
 
         {/* Right Action Icons & Utilities */}
-        <div className="hidden lg:flex items-center space-x-4 shrink-0">
+        <div className="hidden lg:flex items-center space-x-3 shrink-0">
           <Link
             to="/wishlist"
             className={`p-2 rounded-full transition-colors relative ${
@@ -92,17 +96,8 @@ export default function Navbar() {
             )}
           </Link>
 
-          <Link to="/consultation">
-            <Button
-              variant={isLinkActive('/consultation', true) ? 'primary' : 'secondary'}
-              size="sm"
-            >
-              Consultation
-            </Button>
-          </Link>
-
           {isAuthenticated ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pl-2 border-l border-sand/40">
               {isAdmin && (
                 <Link
                   to="/admin"
@@ -112,10 +107,10 @@ export default function Navbar() {
                 </Link>
               )}
               <span
-                className="text-xs text-charcoal font-medium hidden xl:inline"
+                className="text-xs text-charcoal font-medium"
                 title={user?.email}
               >
-                {user?.fullName?.split(' ')[0] || 'Account'}
+                {user?.fullName?.split(' ')[0] || 'Profile'}
               </span>
               <button
                 type="button"
@@ -130,15 +125,16 @@ export default function Navbar() {
           ) : (
             <Link
               to="/login"
-              className={`p-2 rounded-full transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors border ${
                 isLinkActive('/login', true) || isLinkActive('/register', true)
-                  ? 'text-forest bg-ivory-subtle'
-                  : 'text-charcoal-muted hover:text-charcoal hover:bg-ivory-subtle'
+                  ? 'text-forest bg-ivory-subtle border-forest/40'
+                  : 'text-charcoal border-sand/60 hover:border-charcoal hover:bg-ivory-subtle'
               }`}
               title="Account & Login"
-              aria-label="User Account"
+              aria-label="Login"
             >
-              <User className="w-5 h-5" />
+              <User className="w-4 h-4" />
+              <span>Login</span>
             </Link>
           )}
         </div>
@@ -152,18 +148,10 @@ export default function Navbar() {
           >
             <Heart className={`w-5 h-5 ${wishlistCount > 0 ? 'text-forest' : ''}`} />
             {wishlistCount > 0 && (
-              <span className="absolute 0 top-0.5 right-0.5 min-w-[16px] h-[16px] px-0.5 bg-forest text-ivory text-[9px] font-mono font-medium rounded-full flex items-center justify-center">
+              <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-0.5 bg-forest text-ivory text-[9px] font-mono font-medium rounded-full flex items-center justify-center">
                 {wishlistCount}
               </span>
             )}
-          </Link>
-          <Link
-            to="/consultation"
-            className="hidden sm:inline-flex"
-          >
-            <Button variant="secondary" size="sm">
-              Consultation
-            </Button>
           </Link>
           <button
             type="button"
@@ -180,7 +168,7 @@ export default function Navbar() {
       {/* Mobile Slide-Over Menu */}
       {isMobileMenuOpen && (
         <div className="lg:hidden bg-ivory border-b border-sand/40 px-6 py-6 space-y-5 shadow-elevated">
-          <nav className="flex flex-col space-y-2.5" aria-label="Mobile Navigation">
+          <nav className="flex flex-col space-y-2" aria-label="Mobile Navigation">
             {primaryNavLinks.map((link) => {
               const active = isLinkActive(link.path, link.exact);
               return (
@@ -203,19 +191,42 @@ export default function Navbar() {
             <Link
               to="/wishlist"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="text-base py-2.5 px-3 rounded flex items-center gap-3 text-charcoal hover:bg-ivory-subtle"
+              className="text-base py-2.5 px-3 rounded flex items-center justify-between text-charcoal hover:bg-ivory-subtle"
             >
-              <Heart className="w-5 h-5 text-taupe" />
-              Wishlist
+              <span className="flex items-center gap-3">
+                <Heart className="w-5 h-5 text-taupe" />
+                Wishlist
+              </span>
+              {wishlistCount > 0 && (
+                <span className="text-xs font-mono px-2 py-0.5 bg-forest text-ivory rounded-full">
+                  {wishlistCount}
+                </span>
+              )}
             </Link>
+
+            <div className="pt-2 mt-2 border-t border-sand/30 space-y-1">
+              {mobileSecondaryLinks.map((link) => {
+                const active = isLinkActive(link.path, false);
+                return (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`text-sm py-2 px-3 rounded flex items-center gap-3 transition-colors ${
+                      active
+                        ? 'bg-white text-forest font-semibold'
+                        : 'text-charcoal-muted hover:text-charcoal hover:bg-ivory-subtle'
+                    }`}
+                  >
+                    <link.icon className="w-4 h-4 text-taupe" />
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </div>
           </nav>
 
           <div className="pt-4 border-t border-sand/40 flex flex-col gap-3">
-            <Link to="/consultation" onClick={() => setIsMobileMenuOpen(false)}>
-              <Button variant="primary" size="md" className="w-full">
-                Book Design Consultation
-              </Button>
-            </Link>
             {isAuthenticated ? (
               <div className="pt-2 flex flex-col gap-2">
                 <div className="px-3 py-2 bg-ivory-subtle rounded border border-sand/40 flex items-center justify-between">

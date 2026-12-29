@@ -102,9 +102,14 @@ describe('Décora Day 13 — Consultations & Admin Management Test Suite', () =>
       form.append(file.fieldName || 'image', blob, file.filename);
     }
 
+    const mergedHeaders = {
+      ...(customerCookies ? { Cookie: customerCookies } : {}),
+      ...headers,
+    };
+
     const res = await fetch(`${BASE_URL}/consultations`, {
       method: 'POST',
-      headers,
+      headers: mergedHeaders,
       body: form,
     });
     const text = await res.text();
@@ -157,7 +162,7 @@ describe('Décora Day 13 — Consultations & Admin Management Test Suite', () =>
     await disconnectDB();
   });
 
-  test('1. Guest consultation submission succeeds with generated referenceCode', async () => {
+  test('1. Unauthenticated consultation submission is rejected (401)', async () => {
     const res = await makeRequest('/consultations', {
       method: 'POST',
       body: {
@@ -170,17 +175,14 @@ describe('Décora Day 13 — Consultations & Admin Management Test Suite', () =>
         message: 'Looking for a serene Japandi living room layout with low seating.',
       },
     });
-    assert.equal(res.status, 201);
-    assert.equal(res.data.success, true);
-    assert.ok(res.data.data.referenceCode.startsWith('DEC-'));
-    assert.equal(res.data.data.status, 'New');
-    assert.equal(res.data.data.userId, null);
-    createdConsultationId = res.data.data.id;
+    assert.equal(res.status, 401);
+    assert.equal(res.data.success, false);
   });
 
   test('2. Rejection of invalid email on consultation submission (400)', async () => {
     const res = await makeRequest('/consultations', {
       method: 'POST',
+      headers: { Cookie: customerCookies },
       body: {
         fullName: 'Jane Doe',
         email: 'not-an-email',
@@ -202,7 +204,10 @@ describe('Décora Day 13 — Consultations & Admin Management Test Suite', () =>
       },
     });
     assert.equal(res.status, 201);
+    assert.ok(res.data.data.referenceCode.startsWith('DEC-'));
+    assert.equal(res.data.data.status, 'New');
     assert.equal(res.data.data.userId, customerUser.id);
+    createdConsultationId = res.data.data.id;
   });
 
   test('4. Customer retrieves own consultations via /consultations/my-consultations', async () => {

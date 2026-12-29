@@ -28,12 +28,14 @@ import AddToBoardModal from '../components/designBoards/AddToBoardModal';
 import productService from '../services/productService';
 import { getRelatedProducts } from '../data/products';
 import { useWishlist } from '../context/WishlistContext';
+import { useAuthGate } from '../context/AuthGateContext';
 import { calculateConfiguredPrice } from '../utils/pricingEngine';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const { requireAuth } = useAuthGate();
 
   // Async Product API State
   const [product, setProduct] = useState(null);
@@ -208,11 +210,19 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToBoardClick = () => {
-    if (product.customizable) {
-      setIsCustomizePromptOpen(true);
-    } else {
-      handleOpenAddToBoardStandard();
-    }
+    requireAuth(
+      {
+        title: 'Save to a Design Board',
+        description: 'Sign in or create an account to add furniture pieces to your personal design boards.',
+      },
+      () => {
+        if (product.customizable) {
+          setIsCustomizePromptOpen(true);
+        } else {
+          handleOpenAddToBoardStandard();
+        }
+      }
+    );
   };
 
   return (
