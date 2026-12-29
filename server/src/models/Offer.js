@@ -32,6 +32,20 @@ const offerSchema = new mongoose.Schema(
       trim: true,
       default: '/assets/branding/hero-architectural.svg',
     },
+    image: {
+      type: {
+        storageKey: { type: String, required: true, trim: true },
+        originalName: { type: String, trim: true, default: '' },
+        mimeType: {
+          type: String,
+          enum: ['image/jpeg', 'image/png', 'image/webp'],
+          required: true,
+        },
+        sizeBytes: { type: Number, required: true, min: 1 },
+        uploadedAt: { type: Date, default: Date.now },
+      },
+      default: null,
+    },
     offerType: {
       type: String,
       enum: OFFER_TYPES,
@@ -104,13 +118,32 @@ export function serializeOffer(doc, now = new Date()) {
   if (!doc) return null;
   const raw = doc.toObject ? doc.toObject() : { ...doc };
   const effectiveStatus = computeEffectiveStatus(raw, now);
+  const hasUploadedImage = Boolean(raw.image && raw.image.storageKey);
+  const versionStamp = raw.image?.uploadedAt
+    ? new Date(raw.image.uploadedAt).getTime()
+    : raw.updatedAt
+    ? new Date(raw.updatedAt).getTime()
+    : Date.now();
+  const uploadedUrl = hasUploadedImage
+    ? `/api/v1/offers/${encodeURIComponent(raw.offerId)}/image?v=${versionStamp}`
+    : null;
 
   return {
     id: raw._id ? raw._id.toString() : raw.id,
     offerId: raw.offerId,
     title: raw.title,
     description: raw.description,
-    bannerImage: raw.bannerImage || '/assets/branding/hero-architectural.svg',
+    bannerImage: uploadedUrl || raw.bannerImage || '/assets/branding/hero-architectural.svg',
+    image: hasUploadedImage
+      ? {
+          hasImage: true,
+          url: uploadedUrl,
+          originalName: raw.image.originalName || 'offer-banner',
+          mimeType: raw.image.mimeType,
+          sizeBytes: raw.image.sizeBytes,
+          uploadedAt: raw.image.uploadedAt,
+        }
+      : null,
     offerType: raw.offerType,
     discountType: raw.discountType,
     discountValue: raw.discountValue,

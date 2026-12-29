@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Plus,
   Pencil,
@@ -11,10 +11,17 @@ import {
   Calendar,
   AlertCircle,
   Sparkles,
+  UploadCloud,
+  Image as ImageIcon,
+  Trash2,
 } from 'lucide-react';
 import Button from '../common/Button';
-import offerService from '../../services/offerService';
+import offerService, { resolveOfferBannerSrc, FALLBACK_OFFER_BANNER } from '../../services/offerService';
 import { formatINR } from '../../utils/formatters';
+
+const MAX_BANNER_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 
 const OFFER_TYPE_LABELS = {
   seasonal: 'Seasonal',
@@ -70,6 +77,70 @@ export default function AdminOffersSection({
   const [previewOffer, setPreviewOffer] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const bannerInputRef = useRef(null);
+  const [selectedBannerFile, setSelectedBannerFile] = useState(null);
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState('');
+  const [bannerFileError, setBannerFileError] = useState('');
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (bannerPreviewUrl && bannerPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(bannerPreviewUrl);
+      }
+    };
+  }, [bannerPreviewUrl]);
+
+  const clearBannerSelection = () => {
+    if (bannerPreviewUrl && bannerPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(bannerPreviewUrl);
+    }
+    setSelectedBannerFile(null);
+    setBannerPreviewUrl('');
+    setBannerFileError('');
+    if (bannerInputRef.current) {
+      bannerInputRef.current.value = '';
+    }
+  };
+
+  const handleBannerFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const ext = file.name.includes('.')
+      ? file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
+      : '';
+    const mime = (file.type || '').toLowerCase();
+
+    if (!ALLOWED_MIME_TYPES.has(mime) && !ALLOWED_EXTENSIONS.has(ext)) {
+      clearBannerSelection();
+      setBannerFileError('Unsupported format. Please upload a JPG, JPEG, PNG, or WEBP image.');
+      return;
+    }
+    if (file.size === 0) {
+      clearBannerSelection();
+      setBannerFileError('The selected image file is empty.');
+      return;
+    }
+    if (file.size > MAX_BANNER_BYTES) {
+      clearBannerSelection();
+      setBannerFileError('Image size exceeds the 5 MB limit. Please select a smaller banner.');
+      return;
+    }
+
+    if (bannerPreviewUrl && bannerPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(bannerPreviewUrl);
+    }
+    setBannerFileError('');
+    setRemoveExistingImage(false);
+    setSelectedBannerFile(file);
+    setBannerPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleRemoveBannerImage = () => {
+    clearBannerSelection();
+    setRemoveExistingImage(true);
+  };
 
   const [form, setForm] = useState({
     title: '',
@@ -88,6 +159,8 @@ export default function AdminOffersSection({
   const openCreateModal = () => {
     setEditingOffer(null);
     setFormError('');
+    clearBannerSelection();
+    setRemoveExistingImage(false);
     setForm({
       title: '',
       description: '',
@@ -107,10 +180,14 @@ export default function AdminOffersSection({
   const openEditModal = (offer) => {
     setEditingOffer(offer);
     setFormError('');
+    clearBannerSelection();
+    setRemoveExistingImage(false);
     setForm({
       title: offer.title || '',
       description: offer.description || '',
-      bannerImage: offer.bannerImage || '/assets/branding/hero-architectural.svg',
+      bannerImage: offer.image?.hasImage
+        ? '/assets/branding/hero-architectural.svg'
+        : offer.bannerImage || '/assets/branding/hero-architectural.svg',
       offerType: offer.offerType || 'seasonal',
       discountType: offer.discountType || 'percentage',
       discountValue: String(offer.discountValue ?? 10),
@@ -172,6 +249,11 @@ export default function AdminOffersSection({
       return;
     }
 
+    if (bannerFileError) {
+      setFormError(bannerFileError);
+      return;
+    }
+
     const payload = {
       title: form.title.trim(),
       description: form.description.trim(),
@@ -185,20 +267,26 @@ export default function AdminOffersSection({
       startDate: startIso,
       endDate: endIso,
       publicationStatus: targetPublicationStatus,
+      ...(removeExistingImage && !selectedBannerFile ? { removeImage: true } : {}),
     };
 
     try {
       setIsSubmitting(true);
       if (editingOffer) {
-        await offerService.updateOffer(editingOffer.offerId || editingOffer.id, payload);
+        await offerService.updateOffer(
+          editingOffer.offerId || editingOffer.id,
+          payload,
+          selectedBannerFile
+        );
         onFeedback?.({ type: 'success', text: `Offer "${payload.title}" updated.` });
       } else {
-        await offerService.createOffer(payload);
+        await offerService.createOffer(payload, selectedBannerFile);
         onFeedback?.({
           type: 'success',
           text: `Offer "${payload.title}" ${targetPublicationStatus === 'published' ? 'published' : 'saved as draft'}.`,
         });
       }
+      clearBannerSelection();
       setIsModalOpen(false);
       await onOffersChanged?.();
     } catch (err) {
@@ -288,9 +376,22 @@ export default function AdminOffersSection({
                 filteredOffers.map((offer) => (
                   <tr key={offer.offerId || offer.id} className="hover:bg-sand/5 transition-colors">
                     <td className="p-3 max-w-xs">
-                      <div className="font-semibold text-charcoal">{offer.title}</div>
-                      <div className="text-[11px] text-taupe capitalize">
-                        {OFFER_TYPE_LABELS[offer.offerType] || offer.offerType}
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={resolveOfferBannerSrc(offer)}
+                          alt={offer.title}
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_OFFER_BANNER;
+                          }}
+                          className="w-16 h-9 object-cover rounded border border-sand/50 shrink-0 bg-ivory-subtle"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-charcoal truncate">{offer.title}</div>
+                          <div className="text-[11px] text-taupe capitalize">
+                            {OFFER_TYPE_LABELS[offer.offerType] || offer.offerType}
+                            {offer.image?.hasImage ? ' • Uploaded Image' : ''}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="p-3 font-mono font-semibold text-forest">
@@ -467,12 +568,13 @@ export default function AdminOffersSection({
 
                 <div>
                   <label className="block uppercase tracking-wider text-taupe font-semibold mb-1">
-                    Banner Asset
+                    Default Fallback Asset
                   </label>
                   <select
                     value={form.bannerImage}
                     onChange={(e) => setForm((p) => ({ ...p, bannerImage: e.target.value }))}
-                    className="w-full px-3 py-2 border border-sand rounded text-sm text-charcoal bg-white focus:outline-none focus:border-forest"
+                    disabled={Boolean(selectedBannerFile || (editingOffer?.image?.hasImage && !removeExistingImage))}
+                    className="w-full px-3 py-2 border border-sand rounded text-sm text-charcoal bg-white focus:outline-none focus:border-forest disabled:opacity-60"
                   >
                     {CURATED_BANNERS.map((b) => (
                       <option key={b.value} value={b.value}>
@@ -481,6 +583,101 @@ export default function AdminOffersSection({
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {/* Promotional Banner Image Upload & Preview */}
+              <div className="p-4 bg-ivory-subtle/60 border border-sand/60 rounded space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <label
+                    htmlFor="offer-banner-upload"
+                    className="block uppercase tracking-wider text-taupe font-semibold"
+                  >
+                    Promotional Banner Image <span className="lowercase font-normal text-charcoal-muted">(optional)</span>
+                  </label>
+                  <span className="text-[11px] text-taupe">
+                    Recommended: 16:9 banner (1600 &times; 900 px) &bull; Max 5 MB
+                  </span>
+                </div>
+
+                <input
+                  ref={bannerInputRef}
+                  id="offer-banner-upload"
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  onChange={handleBannerFileChange}
+                  className="sr-only"
+                />
+
+                {(() => {
+                  const hasExistingUploaded = Boolean(editingOffer?.image?.hasImage && !removeExistingImage);
+                  const activePreview = bannerPreviewUrl || (hasExistingUploaded ? resolveOfferBannerSrc(editingOffer) : '');
+
+                  if (!activePreview) {
+                    return (
+                      <label
+                        htmlFor="offer-banner-upload"
+                        className="flex flex-col items-center justify-center gap-2 border border-dashed border-sand hover:border-forest bg-white rounded p-5 cursor-pointer transition-colors text-center"
+                      >
+                        <UploadCloud className="w-5 h-5 text-forest" />
+                        <span className="text-xs font-medium text-charcoal">
+                          Select a promotional banner image from your computer
+                        </span>
+                        <span className="text-[11px] text-taupe">
+                          JPG, JPEG, PNG, or WEBP &bull; Recommended 1600 &times; 900 px
+                        </span>
+                      </label>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-2.5">
+                      <div className="aspect-video w-full bg-white border border-sand/50 rounded overflow-hidden">
+                        <img
+                          src={activePreview}
+                          alt="Promotional banner preview"
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_OFFER_BANNER;
+                          }}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-charcoal-muted truncate max-w-xs">
+                          <ImageIcon className="w-3.5 h-3.5 text-forest shrink-0" />
+                          <span className="truncate">
+                            {selectedBannerFile
+                              ? `${selectedBannerFile.name} (${Math.max(1, Math.round(selectedBannerFile.size / 1024))} KB)`
+                              : editingOffer?.image?.originalName || 'Uploaded promotional banner'}
+                          </span>
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => bannerInputRef.current?.click()}
+                            className="text-forest hover:underline font-medium"
+                          >
+                            Replace Image
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleRemoveBannerImage}
+                            className="text-rose-600 hover:text-rose-800 inline-flex items-center gap-1 font-medium"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove Image</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {bannerFileError && (
+                  <p role="alert" className="text-xs text-rose-600 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{bannerFileError}</span>
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -665,10 +862,10 @@ export default function AdminOffersSection({
               <div className="bg-white border border-sand/50 rounded overflow-hidden grid grid-cols-1 md:grid-cols-12 shadow-subtle">
                 <div className="md:col-span-5 aspect-[4/3] md:aspect-auto bg-ivory-subtle overflow-hidden">
                   <img
-                    src={previewOffer.bannerImage || '/assets/branding/hero-architectural.svg'}
+                    src={resolveOfferBannerSrc(previewOffer)}
                     alt={previewOffer.title}
                     onError={(e) => {
-                      e.currentTarget.src = '/assets/branding/hero-architectural.svg';
+                      e.currentTarget.src = FALLBACK_OFFER_BANNER;
                     }}
                     className="w-full h-full object-cover"
                   />

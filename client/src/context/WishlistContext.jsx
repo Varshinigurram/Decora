@@ -7,21 +7,20 @@ const WishlistContext = createContext(null);
 const STORAGE_KEY = 'decora_wishlist_ids';
 
 export function WishlistProvider({ children }) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [wishlistIds, setWishlistIds] = useState(() => {
     try {
       const guestIds = wishlistService.getGuestWishlistIds();
-      if (guestIds.length > 0) {
-        return new Set(guestIds);
-      }
+      return new Set(guestIds);
     } catch (e) {
       console.warn('Unable to load wishlist from localStorage:', e);
     }
-    return new Set(['chair-komorebi']);
+    return new Set();
   });
 
   const [isLoading, setIsLoading] = useState(false);
   const isSyncingRef = useRef(false);
+  const wasAuthenticatedRef = useRef(false);
 
   /**
    * Syncs / fetches wishlist from MongoDB when user is authenticated.
@@ -63,21 +62,28 @@ export function WishlistProvider({ children }) {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    if (isAuthLoading) return;
+
     if (isAuthenticated) {
+      wasAuthenticatedRef.current = true;
       loadUserWishlist();
+    } else if (wasAuthenticatedRef.current) {
+      // User just logged out: clear in-memory wishlist so it does not leak into guest localStorage or next user
+      wasAuthenticatedRef.current = false;
+      setWishlistIds(new Set());
     }
-  }, [isAuthenticated, loadUserWishlist]);
+  }, [isAuthenticated, isAuthLoading, loadUserWishlist]);
 
   // Persist guest wishlist to localStorage when unauthenticated
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthLoading && !isAuthenticated && !wasAuthenticatedRef.current) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(wishlistIds)));
       } catch (e) {
         console.warn('Unable to persist wishlist to localStorage:', e);
       }
     }
-  }, [wishlistIds, isAuthenticated]);
+  }, [wishlistIds, isAuthenticated, isAuthLoading]);
 
   const toggleWishlist = async (productId) => {
     if (!productId) return;

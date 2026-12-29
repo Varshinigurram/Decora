@@ -10,7 +10,38 @@ import Offer, {
   serializeOffer,
 } from '../models/Offer.js';
 import Product from '../models/Product.js';
+import { storageService } from './storageService.js';
 import { AppError } from '../utils/apiError.js';
+
+function parseArrayField(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+    return trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+async function cleanupOfferImageIfUnreferenced(storageKey, excludeOfferObjectId = null) {
+  if (!storageKey) return;
+  const query = { 'image.storageKey': storageKey };
+  if (excludeOfferObjectId) {
+    query._id = { $ne: excludeOfferObjectId };
+  }
+  const refCount = await Offer.countDocuments(query);
+  if (refCount === 0) {
+    await storageService.deleteOfferImage(storageKey);
+  }
+}
 
 function generateOfferId(title) {
   const slug = String(title || 'offer')
@@ -98,7 +129,10 @@ async function validateOfferInput(payload, existingOffer = null) {
   let eligibleProducts = [];
 
   if (applicableScope === 'products') {
-    const rawIds = payload.productIds !== undefined ? payload.productIds : existingOffer?.productIds || [];
+    const rawIds =
+      payload.productIds !== undefined
+        ? parseArrayField(payload.productIds)
+        : existingOffer?.productIds || [];
     if (!Array.isArray(rawIds) || rawIds.length === 0) {
       throw AppError.badRequest('At least one productId is required when scope is "products".', [], 'VALIDATION_ERROR');
     }
@@ -115,7 +149,10 @@ async function validateOfferInput(payload, existingOffer = null) {
     }
     productIds = uniqueIds;
   } else if (applicableScope === 'categories') {
-    const rawCats = payload.categories !== undefined ? payload.categories : existingOffer?.categories || [];
+    const rawCats =
+      payload.categories !== undefined
+        ? parseArrayField(payload.categories)
+        : existingOffer?.categories || [];
     if (!Array.isArray(rawCats) || rawCats.length === 0) {
       throw AppError.badRequest('At least one category is required when scope is "categories".', [], 'VALIDATION_ERROR');
     }
@@ -281,9 +318,9 @@ export const offerService = {
   },
 
   /**
-   * Admin: creates a new promotional offer.
+   * Admin: creates a new promotional offer (supports optional uploaded image).
    */
-  async createOffer(payload) {
+  async createOffer(payload, imageFile = null) {
     const validated = await validateOfferInput(payload, null);
     const offerId = payload.offerId ? String(payload.offerId).trim() : generateOfferId(validated.title);
 
@@ -292,28 +329,163 @@ export const offerService = {
       throw AppError.conflict(`Offer with ID '${offerId}' already exists.`, 'DUPLICATE_OFFER_ID');
     }
 
-    const offer = await Offer.create({
-      offerId,
-      ...validated,
-    });
+    let savedImageMeta = null;
+    if (imageFile) {
+      savedImageMeta = await storageService.saveOfferImage(imageFile);
+    }
 
-    return serializeOffer(offer);
+    try {
+      const offer = await Offer.create({
+        offerId,
+        ...validated,
+        image: savedImageMeta || null,
+      });
+      return serializeOffer(offer);
+    } catch (err) {
+      if (savedImageMeta?.storageKey) {
+        await storageService.deleteOfferImage(savedImageMeta.storageKey);
+      }
+      throw err;
+    }
   },
 
   /**
-   * Admin: updates an existing offer.
+   * Admin: updates an existing offer (supports optional image replacement or removal).
    */
-  async updateOffer(idOrOfferId, payload) {
+  async updateOffer(idOrOfferId, payload = {}, imageFile = null) {
     const offer = await findOfferByIdOrOfferId(idOrOfferId);
     if (!offer) {
       throw AppError.notFound(`Offer '${idOrOfferId}' not found.`, 'OFFER_NOT_FOUND');
     }
 
     const validated = await validateOfferInput(payload, offer);
-    Object.assign(offer, validated);
-    await offer.save();
+    const previousStorageKey = offer.image?.storageKey || null;
+    const shouldRemoveImage = payload.removeImage === true || payload.removeImage === 'true';
+
+    let newImageMeta = null;
+    if (imageFile) {
+      newImageMeta = await storageService.saveOfferImage(imageFile);
+    }
+
+    try {
+      Object.assign(offer, validated);
+      if (newImageMeta) {
+        offer.image = newImageMeta;
+      } else if (shouldRemoveImage) {
+        offer.image = null;
+      }
+      await offer.save();
+    } catch (err) {
+      if (newImageMeta?.storageKey) {
+        await storageService.deleteOfferImage(newImageMeta.storageKey);
+      }
+      throw err;
+    }
+
+    // Clean up replaced or removed previous image only if unreferenced
+    if ((newImageMeta || shouldRemoveImage) && previousStorageKey && previousStorageKey !== newImageMeta?.storageKey) {
+      await cleanupOfferImageIfUnreferenced(previousStorageKey, offer._id);
+    }
 
     return serializeOffer(offer);
+  },
+
+  /**
+   * Admin: uploads or replaces an offer's promotional banner image.
+   */
+  async uploadOfferImage(idOrOfferId, imageFile) {
+    if (!imageFile) {
+      throw AppError.badRequest('An image file is required.', [], 'IMAGE_REQUIRED');
+    }
+    const offer = await findOfferByIdOrOfferId(idOrOfferId);
+    if (!offer) {
+      throw AppError.notFound(`Offer '${idOrOfferId}' not found.`, 'OFFER_NOT_FOUND');
+    }
+
+    const previousStorageKey = offer.image?.storageKey || null;
+    const newImageMeta = await storageService.saveOfferImage(imageFile);
+
+    try {
+      offer.image = newImageMeta;
+      await offer.save();
+    } catch (err) {
+      await storageService.deleteOfferImage(newImageMeta.storageKey);
+      throw err;
+    }
+
+    if (previousStorageKey && previousStorageKey !== newImageMeta.storageKey) {
+      await cleanupOfferImageIfUnreferenced(previousStorageKey, offer._id);
+    }
+
+    return serializeOffer(offer);
+  },
+
+  /**
+   * Admin: removes an offer's uploaded promotional banner image.
+   */
+  async removeOfferImage(idOrOfferId) {
+    const offer = await findOfferByIdOrOfferId(idOrOfferId);
+    if (!offer) {
+      throw AppError.notFound(`Offer '${idOrOfferId}' not found.`, 'OFFER_NOT_FOUND');
+    }
+
+    const previousStorageKey = offer.image?.storageKey || null;
+    offer.image = null;
+    await offer.save();
+
+    if (previousStorageKey) {
+      await cleanupOfferImageIfUnreferenced(previousStorageKey, offer._id);
+    }
+
+    return serializeOffer(offer);
+  },
+
+  /**
+   * Admin: deletes an offer and cleans up any unreferenced image file.
+   */
+  async deleteOffer(idOrOfferId) {
+    const offer = await findOfferByIdOrOfferId(idOrOfferId);
+    if (!offer) {
+      throw AppError.notFound(`Offer '${idOrOfferId}' not found.`, 'OFFER_NOT_FOUND');
+    }
+
+    const previousStorageKey = offer.image?.storageKey || null;
+    const offerObjectId = offer._id;
+    await Offer.deleteOne({ _id: offerObjectId });
+
+    if (previousStorageKey) {
+      await cleanupOfferImageIfUnreferenced(previousStorageKey, offerObjectId);
+    }
+
+    return { id: offerObjectId.toString(), offerId: offer.offerId, deleted: true };
+  },
+
+  /**
+   * Retrieves promotional image binary. Public callers can only read Active offers;
+   * Admins can read images across all lifecycle states (for preview/editing).
+   */
+  async getOfferImageBinary(idOrOfferId, { isAdmin = false, now = new Date() } = {}) {
+    const offer = await findOfferByIdOrOfferId(idOrOfferId);
+    if (!offer) {
+      throw AppError.notFound('Offer not found.', 'OFFER_NOT_FOUND');
+    }
+
+    const isActive = computeEffectiveStatus(offer, now) === 'Active';
+    if (!isAdmin && !isActive) {
+      throw AppError.notFound('Active offer image not found.', 'IMAGE_NOT_FOUND');
+    }
+
+    if (!offer.image?.storageKey) {
+      throw AppError.notFound('No uploaded image is associated with this offer.', 'IMAGE_NOT_FOUND');
+    }
+
+    const buffer = await storageService.readOfferImage(offer.image.storageKey);
+    return {
+      buffer,
+      mimeType: offer.image.mimeType,
+      originalName: offer.image.originalName || 'offer-banner',
+      isActive,
+    };
   },
 
   /**

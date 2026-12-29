@@ -74,7 +74,7 @@ export const adminController = {
 
   async createOffer(req, res, next) {
     try {
-      const offer = await offerService.createOffer(req.body);
+      const offer = await offerService.createOffer(req.body, req.file || null);
       return ApiResponse.success(res, 201, 'Offer created successfully', { offer });
     } catch (err) {
       next(err);
@@ -83,7 +83,7 @@ export const adminController = {
 
   async updateOffer(req, res, next) {
     try {
-      const offer = await offerService.updateOffer(req.params.id, req.body);
+      const offer = await offerService.updateOffer(req.params.id, req.body, req.file || null);
       return ApiResponse.success(res, 200, 'Offer updated successfully', { offer });
     } catch (err) {
       next(err);
@@ -95,6 +95,33 @@ export const adminController = {
       const { publicationStatus } = req.body || {};
       const offer = await offerService.updateOfferStatus(req.params.id, publicationStatus);
       return ApiResponse.success(res, 200, 'Offer status updated successfully', { offer });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async uploadOfferImage(req, res, next) {
+    try {
+      const offer = await offerService.uploadOfferImage(req.params.id, req.file || null);
+      return ApiResponse.success(res, 200, 'Offer image uploaded successfully', { offer });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async removeOfferImage(req, res, next) {
+    try {
+      const offer = await offerService.removeOfferImage(req.params.id);
+      return ApiResponse.success(res, 200, 'Offer image removed successfully', { offer });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async deleteOffer(req, res, next) {
+    try {
+      const result = await offerService.deleteOffer(req.params.id);
+      return ApiResponse.success(res, 200, 'Offer deleted successfully', result);
     } catch (err) {
       next(err);
     }

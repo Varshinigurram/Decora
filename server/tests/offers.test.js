@@ -1,9 +1,11 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'fs';
 import app from '../src/app.js';
 import User from '../src/models/User.js';
 import Offer from '../src/models/Offer.js';
 import DesignBoard from '../src/models/DesignBoard.js';
+import { storageService, OFFER_STORAGE_DIR } from '../src/services/storageService.js';
 import { connectDB, disconnectDB } from '../src/config/db.js';
 
 const TEST_PORT = 5099;
@@ -85,6 +87,12 @@ describe('Décora Seasonal & Festive Offers Management Test Suite', () => {
 
   after(async () => {
     if (createdOfferIds.length > 0) {
+      const offerDocs = await Offer.find({ offerId: { $in: createdOfferIds } });
+      for (const doc of offerDocs) {
+        if (doc.image?.storageKey) {
+          await storageService.deleteOfferImage(doc.image.storageKey);
+        }
+      }
       await Offer.deleteMany({ offerId: { $in: createdOfferIds } });
     }
     if (createdBoardIds.length > 0) {
@@ -437,5 +445,158 @@ describe('Décora Seasonal & Festive Offers Management Test Suite', () => {
     assert.equal(priceRes.status, 200);
     assert.equal(priceRes.data.data.discountAmount, 0);
     assert.equal(priceRes.data.data.finalPrice, 28000);
+  });
+
+  test('8. Admin can create a Draft offer with a promotional PNG image and preview it while public cannot', async () => {
+    const VALID_PNG = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.from('IHDR0000BANNER'),
+    ]);
+
+    const form = new FormData();
+    form.append('title', 'Uploaded Banner Draft');
+    form.append('description', 'Seasonal offer with a custom uploaded banner image.');
+    form.append('offerType', 'festive');
+    form.append('discountType', 'percentage');
+    form.append('discountValue', '15');
+    form.append('applicableScope', 'all');
+    form.append('startDate', activeStart);
+    form.append('endDate', activeEnd);
+    form.append('publicationStatus', 'draft');
+    form.append('image', new Blob([VALID_PNG], { type: 'image/png' }), 'festive-banner.png');
+
+    const res = await fetch(`${BASE_URL}/admin/offers`, {
+      method: 'POST',
+      headers: { Cookie: adminCookies },
+      body: form,
+    });
+    const json = await res.json();
+    assert.equal(res.status, 201);
+    const offer = json.data.offer;
+    createdOfferIds.push(offer.offerId);
+    assert.equal(offer.image?.hasImage, true);
+    assert.equal(offer.image?.mimeType, 'image/png');
+    assert.ok(offer.bannerImage.includes(`/api/v1/offers/${offer.offerId}/image`));
+
+    // Public cannot access Draft offer image (404)
+    const pubImg = await fetch(`${BASE_URL}/offers/${offer.offerId}/image`);
+    assert.equal(pubImg.status, 404);
+
+    // Admin can access Draft offer image (200)
+    const admImg = await fetch(`${BASE_URL}/offers/${offer.offerId}/image`, {
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(admImg.status, 200);
+    assert.equal(admImg.headers.get('content-type'), 'image/png');
+    assert.equal(admImg.headers.get('x-content-type-options'), 'nosniff');
+  });
+
+  test('9. Publishing offer exposes its uploaded image publicly and replacement cleans up old file', async () => {
+    const offerId = createdOfferIds[createdOfferIds.length - 1];
+
+    const pubRes = await makeRequest(`/admin/offers/${offerId}/status`, {
+      method: 'PATCH',
+      headers: { Cookie: adminCookies },
+      body: { publicationStatus: 'published' },
+    });
+    assert.equal(pubRes.status, 200);
+
+    const pubImg = await fetch(`${BASE_URL}/offers/${offerId}/image`);
+    assert.equal(pubImg.status, 200);
+
+    const beforeDoc = await Offer.findOne({ offerId });
+    const oldStorageKey = beforeDoc.image.storageKey;
+
+    // Replace with JPG
+    const VALID_JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('0010JFIF')]);
+    const replaceForm = new FormData();
+    replaceForm.append('image', new Blob([VALID_JPG], { type: 'image/jpeg' }), 'new-banner.jpg');
+
+    const repRes = await fetch(`${BASE_URL}/admin/offers/${offerId}/image`, {
+      method: 'POST',
+      headers: { Cookie: adminCookies },
+      body: replaceForm,
+    });
+    assert.equal(repRes.status, 200);
+    const repJson = await repRes.json();
+    assert.equal(repJson.data.offer.image.mimeType, 'image/jpeg');
+
+    // Old file should have been cleaned up from disk
+    assert.equal(fs.existsSync(`${OFFER_STORAGE_DIR}/${oldStorageKey}`), false);
+  });
+
+  test('10. Admin can remove an offer image and delete an offer cleanly', async () => {
+    const offerId = createdOfferIds[createdOfferIds.length - 1];
+    const beforeDoc = await Offer.findOne({ offerId });
+    const storageKey = beforeDoc.image.storageKey;
+
+    const delImgRes = await makeRequest(`/admin/offers/${offerId}/image`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(delImgRes.status, 200);
+    assert.equal(delImgRes.data.data.offer.image, null);
+    assert.equal(delImgRes.data.data.offer.bannerImage, '/assets/branding/hero-architectural.svg');
+    assert.equal(fs.existsSync(`${OFFER_STORAGE_DIR}/${storageKey}`), false);
+
+    // Delete the offer itself
+    const delOfferRes = await makeRequest(`/admin/offers/${offerId}`, {
+      method: 'DELETE',
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(delOfferRes.status, 200);
+    assert.equal(delOfferRes.data.data.deleted, true);
+  });
+
+  test('11. Invalid/executable or oversized offer image uploads are rejected (400)', async () => {
+    const fakeExe = Buffer.from('MZ<script>alert(1)</script>');
+    const badForm = new FormData();
+    badForm.append('title', 'Bad File Offer');
+    badForm.append('description', 'Should fail magic byte check.');
+    badForm.append('discountType', 'percentage');
+    badForm.append('discountValue', '10');
+    badForm.append('applicableScope', 'all');
+    badForm.append('startDate', activeStart);
+    badForm.append('endDate', activeEnd);
+    badForm.append('image', new Blob([fakeExe], { type: 'image/jpeg' }), 'malware.jpg');
+
+    const badRes = await fetch(`${BASE_URL}/admin/offers`, {
+      method: 'POST',
+      headers: { Cookie: adminCookies },
+      body: badForm,
+    });
+    assert.equal(badRes.status, 400);
+
+    const oversized = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(5 * 1024 * 1024 + 64, 0x01),
+    ]);
+    const bigForm = new FormData();
+    bigForm.append('title', 'Oversized File Offer');
+    bigForm.append('description', 'Should fail 5MB limit.');
+    bigForm.append('discountType', 'percentage');
+    bigForm.append('discountValue', '10');
+    bigForm.append('applicableScope', 'all');
+    bigForm.append('startDate', activeStart);
+    bigForm.append('endDate', activeEnd);
+    bigForm.append('image', new Blob([oversized], { type: 'image/png' }), 'huge.png');
+
+    const bigRes = await fetch(`${BASE_URL}/admin/offers`, {
+      method: 'POST',
+      headers: { Cookie: adminCookies },
+      body: bigForm,
+    });
+    assert.equal(bigRes.status, 400);
+  });
+
+  test('12. Unauthenticated and customer users cannot upload or delete offer images (401/403)', async () => {
+    const unauth = await makeRequest('/admin/offers/some-id/image', { method: 'DELETE' });
+    assert.equal(unauth.status, 401);
+
+    const cust = await makeRequest('/admin/offers/some-id/image', {
+      method: 'DELETE',
+      headers: { Cookie: customerCookies },
+    });
+    assert.equal(cust.status, 403);
   });
 });

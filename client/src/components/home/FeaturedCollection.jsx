@@ -9,7 +9,6 @@ import { FEATURED_PRODUCTS } from '../../assets/furnitureMapping';
 export default function FeaturedCollection() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [products, setProducts] = useState(FEATURED_PRODUCTS);
-  const [wishlistIds, setWishlistIds] = useState(new Set(['chair-komorebi']));
 
   useEffect(() => {
     let isMounted = true;
@@ -36,18 +35,6 @@ export default function FeaturedCollection() {
     activeCategory === 'All'
       ? products
       : products.filter((p) => p.category === activeCategory);
-
-  const handleToggleWishlist = (productId) => {
-    setWishlistIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(productId)) {
-        next.delete(productId);
-      } else {
-        next.add(productId);
-      }
-      return next;
-    });
-  };
 
   return (
     <section className="py-14 sm:py-20 border-t border-sand/40">
@@ -89,12 +76,7 @@ export default function FeaturedCollection() {
         {/* Product Cards Grid (4:5 portrait) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              isWishlisted={wishlistIds.has(product.id)}
-              onToggleWishlist={handleToggleWishlist}
-            />
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
 

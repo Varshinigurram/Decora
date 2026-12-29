@@ -624,3 +624,10 @@ All administrative routes require `authenticateJWT` **AND** `requireRole('admin'
 - `PUT /api/v1/admin/offers/:id` — Admin-only: updates an existing offer.
 - `PATCH /api/v1/admin/offers/:id/status` — Admin-only: transitions `publicationStatus` (`draft`, `published`, `paused`, `archived`).
 - **Pricing Integration:** `POST /api/v1/products/:productId/price` and `GET /api/v1/products*` evaluate active offers server-side, applying the single best deterministic discount to `basePrice` only (`discountedBasePrice + fabricAdjustment + finishAdjustment + sizeAdjustment`).
+
+- **Offer Promotional Image Upload & Retrieval (Extension):**
+  - `POST /api/v1/admin/offers` & `PUT /api/v1/admin/offers/:id` accept `multipart/form-data` (with optional `image` file, JPG/JPEG/PNG/WEBP, max 5 MB) as well as `application/json`. `PUT` also accepts `removeImage: true`.
+  - `POST /api/v1/admin/offers/:id/image` — Admin-only: uploads or replaces an offer's promotional banner image.
+  - `DELETE /api/v1/admin/offers/:id/image` — Admin-only: removes an offer's uploaded image and cleans up unreferenced files.
+  - `DELETE /api/v1/admin/offers/:id` — Admin-only: deletes an offer and cleans up unreferenced image files.
+  - `GET /api/v1/offers/:id/image` — Public for `Active` offers; Admin-only for `Draft`/`Scheduled`/`Paused`/`Expired`/`Archived` previews. Sets `X-Content-Type-Options: nosniff` and `Cross-Origin-Resource-Policy: cross-origin`.

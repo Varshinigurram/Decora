@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Tag, Calendar, Sparkles } from 'lucide-react';
 import Button from '../common/Button';
-import offerService from '../../services/offerService';
+import offerService, { resolveOfferBannerSrc, FALLBACK_OFFER_BANNER } from '../../services/offerService';
 import { formatINR } from '../../utils/formatters';
 
 const OFFER_TYPE_LABELS = {
@@ -121,12 +121,12 @@ export default function SeasonalOffersSection() {
                 key={offer.offerId || offer.id}
                 className="bg-white border border-sand/50 rounded overflow-hidden grid grid-cols-1 md:grid-cols-12 shadow-subtle"
               >
-                <div className="md:col-span-5 aspect-[16/10] md:aspect-auto bg-ivory-subtle overflow-hidden">
+                <div className="md:col-span-5 aspect-video md:aspect-auto md:min-h-[260px] bg-ivory-subtle overflow-hidden">
                   <img
-                    src={offer.bannerImage || '/assets/branding/hero-architectural.svg'}
+                    src={resolveOfferBannerSrc(offer)}
                     alt={offer.title}
                     onError={(e) => {
-                      e.currentTarget.src = '/assets/branding/hero-architectural.svg';
+                      e.currentTarget.src = FALLBACK_OFFER_BANNER;
                     }}
                     className="w-full h-full object-cover"
                   />

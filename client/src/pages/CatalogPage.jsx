@@ -8,7 +8,7 @@ import ProductGrid from '../components/catalog/ProductGrid';
 import Pagination from '../components/common/Pagination';
 import Button from '../components/common/Button';
 import productService from '../services/productService';
-import offerService from '../services/offerService';
+import offerService, { resolveOfferBannerSrc, FALLBACK_OFFER_BANNER } from '../services/offerService';
 import {
   getUniqueCategories,
   getUniqueRoomTypes,
@@ -325,25 +325,42 @@ export default function CatalogPage() {
 
       {/* Active Seasonal Offer Banner */}
       {offerParam && (
-        <div className="p-4 bg-forest/5 border border-forest/30 rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div>
-            <span className="uppercase tracking-wider text-forest font-semibold block">
-              {activeOfferFilter ? 'Active Seasonal Offer' : 'Offer Unavailable'}
-            </span>
-            <p className="text-charcoal font-medium mt-0.5">
-              {activeOfferFilter
-                ? `${activeOfferFilter.title} — ${
-                    activeOfferFilter.discountType === 'percentage'
-                      ? `${activeOfferFilter.discountValue}% off base price`
-                      : `₹${activeOfferFilter.discountAmount || activeOfferFilter.discountValue} off base price`
-                  }`
-                : 'This promotional offer is either expired, paused, or no longer active.'}
-            </p>
+        <div className="p-4 bg-forest/5 border border-forest/30 rounded flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-4">
+            {activeOfferFilter && (
+              <img
+                src={resolveOfferBannerSrc(activeOfferFilter)}
+                alt={activeOfferFilter.title}
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_OFFER_BANNER;
+                }}
+                className="w-24 sm:w-32 aspect-video object-cover rounded border border-sand/60 shrink-0 bg-ivory-subtle"
+              />
+            )}
+            <div>
+              <span className="uppercase tracking-wider text-forest font-semibold block">
+                {activeOfferFilter ? 'Active Seasonal Offer' : 'Offer Unavailable'}
+              </span>
+              <p className="text-charcoal font-medium mt-0.5">
+                {activeOfferFilter
+                  ? `${activeOfferFilter.title} — ${
+                      activeOfferFilter.discountType === 'percentage'
+                        ? `${activeOfferFilter.discountValue}% off base price`
+                        : `₹${activeOfferFilter.discountAmount || activeOfferFilter.discountValue} off base price`
+                    }`
+                  : 'This promotional offer is either expired, paused, or no longer active.'}
+              </p>
+              {activeOfferFilter?.description && (
+                <p className="text-charcoal-muted mt-1 line-clamp-2 max-w-xl">
+                  {activeOfferFilter.description}
+                </p>
+              )}
+            </div>
           </div>
           <button
             type="button"
             onClick={() => updateParams({ offer: null })}
-            className="px-3 py-1.5 rounded border border-forest/30 bg-white text-forest hover:bg-forest hover:text-ivory transition-colors font-medium self-start sm:self-auto"
+            className="px-3 py-1.5 rounded border border-forest/30 bg-white text-forest hover:bg-forest hover:text-ivory transition-colors font-medium self-start sm:self-auto shrink-0"
           >
             Clear Offer Filter
           </button>

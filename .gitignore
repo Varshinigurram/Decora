@@ -40,8 +40,11 @@ uploads/*
 !uploads/.gitkeep
 server/storage/*
 !server/storage/consultations/
+!server/storage/offers/
 server/storage/consultations/*
 !server/storage/consultations/.gitkeep
+server/storage/offers/*
+!server/storage/offers/.gitkeep
 
 # ==========================================
 # Operating system files
