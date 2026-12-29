@@ -1,6 +1,16 @@
 import mongoose from 'mongoose';
 import Product, { serializeProduct, serializeProductList } from '../models/Product.js';
+import { offerService } from './offerService.js';
 import { AppError } from '../utils/apiError.js';
+
+function attachActiveOffer(serializedProduct, activeOffers) {
+  if (!serializedProduct) return null;
+  const activeOffer = offerService.resolveBestOfferForProduct(serializedProduct, activeOffers);
+  return {
+    ...serializedProduct,
+    activeOffer,
+  };
+}
 
 export const productService = {
   /**
@@ -99,15 +109,17 @@ export const productService = {
     // 3. Database-Side Pagination
     const skip = (page - 1) * limit;
 
-    const [rawProducts, total] = await Promise.all([
+    const [rawProducts, total, activeOffers] = await Promise.all([
       Product.find(filter).sort(sortObj).skip(skip).limit(limit).lean(),
       Product.countDocuments(filter),
+      offerService.getActiveOffers(),
     ]);
 
     const totalPages = Math.ceil(total / limit) || 1;
+    const serialized = serializeProductList(rawProducts).map((p) => attachActiveOffer(p, activeOffers));
 
     return {
-      products: serializeProductList(rawProducts),
+      products: serialized,
       pagination: {
         total,
         page,
@@ -133,12 +145,15 @@ export const productService = {
     const isObjectId = mongoose.Types.ObjectId.isValid(id) && id.length === 24;
     const filter = isObjectId ? { $or: [{ productId: id }, { _id: id }] } : { productId: id };
 
-    const product = await Product.findOne(filter);
+    const [product, activeOffers] = await Promise.all([
+      Product.findOne(filter),
+      offerService.getActiveOffers(),
+    ]);
     if (!product) {
       throw AppError.notFound(`Product with identifier '${id}' not found.`, 'PRODUCT_NOT_FOUND');
     }
 
-    return serializeProduct(product);
+    return attachActiveOffer(serializeProduct(product), activeOffers);
   },
 
   /**
@@ -152,12 +167,15 @@ export const productService = {
       throw AppError.badRequest('Valid product slug is required.');
     }
 
-    const product = await Product.findOne({ slug: slug.trim().toLowerCase() });
+    const [product, activeOffers] = await Promise.all([
+      Product.findOne({ slug: slug.trim().toLowerCase() }),
+      offerService.getActiveOffers(),
+    ]);
     if (!product) {
       throw AppError.notFound(`Product with slug '${slug}' not found.`, 'PRODUCT_NOT_FOUND');
     }
 
-    return serializeProduct(product);
+    return attachActiveOffer(serializeProduct(product), activeOffers);
   },
 
   /**

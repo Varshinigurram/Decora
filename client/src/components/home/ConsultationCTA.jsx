@@ -46,9 +46,12 @@ export default function ConsultationCTA() {
                   Request Design Consultation <ArrowRight className="w-4 h-4 ml-1.5" />
                 </Button>
               </Link>
-              <Link to="/room-planner">
+              <Link
+                to="/room-planner"
+                title="Place, customize and arrange furniture to create your ideal space."
+              >
                 <Button variant="secondary" size="lg" className="border-sand/60 text-sand hover:bg-white/10 hover:text-white">
-                  Try 2D Room Planner First
+                  Customize &amp; Arrange
                 </Button>
               </Link>
             </div>

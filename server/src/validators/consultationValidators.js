@@ -1,11 +1,11 @@
 import { AppError } from '../utils/apiError.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALLOWED_STATUSES = ['New', 'Contacted', 'Completed'];
+const ALLOWED_STATUSES = ['New', 'Under Review', 'Accepted', 'Declined', 'Contacted', 'Completed'];
 
 export const consultationValidators = {
   validateSubmit(req, res, next) {
-    const { fullName, email, phone, roomType, preferredStyle, budgetRange, message } = req.body;
+    const { fullName, email, phone, roomType, preferredStyle, budgetRange, message } = req.body || {};
 
     if (!fullName || typeof fullName !== 'string' || fullName.trim().length < 2) {
       return next(AppError.badRequest('Full name must be at least 2 characters long.', [], 'VALIDATION_ERROR'));

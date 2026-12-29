@@ -60,12 +60,24 @@ async function seedAdmin() {
   try {
     await connectDB();
 
-    // 4. Check for Existing Admin (Never overwrite unexpectedly)
+    // 4. Check for Existing Admin (Never overwrite unexpectedly unless --force or --update is specified)
+    const isForce = process.argv.includes('--force') || process.argv.includes('--update') || process.env.ADMIN_FORCE === 'true';
     const existing = await User.findOne({ email });
     if (existing) {
+      if (isForce) {
+        existing.password = password;
+        if (fullName) existing.fullName = fullName;
+        existing.role = 'admin';
+        existing.tokenVersion = (existing.tokenVersion || 0) + 1;
+        existing.refreshTokenHash = undefined;
+        await existing.save();
+        console.log(`\n[Success] Existing administrator account '${email}' credentials updated successfully.`);
+        await disconnectDB();
+        process.exit(0);
+      }
       console.log(`\n[Info] Administrator account '${email}' already exists in database.`);
       console.log('[Info] Current role:', existing.role);
-      console.log('[Info] Existing account was preserved. No modifications were made.\n');
+      console.log('[Info] Existing account was preserved. Pass --force or --update to update credentials.\n');
       await disconnectDB();
       process.exit(0);
     }

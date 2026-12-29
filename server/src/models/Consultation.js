@@ -55,7 +55,7 @@ const consultationSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['New', 'Contacted', 'Completed'],
+      enum: ['New', 'Under Review', 'Accepted', 'Declined', 'Contacted', 'Completed'],
       default: 'New',
       index: true,
     },
@@ -63,6 +63,20 @@ const consultationSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    image: {
+      type: {
+        storageKey: { type: String, required: true, trim: true },
+        originalName: { type: String, trim: true, default: '' },
+        mimeType: {
+          type: String,
+          enum: ['image/jpeg', 'image/png', 'image/webp'],
+          required: true,
+        },
+        sizeBytes: { type: Number, required: true, min: 1 },
+        uploadedAt: { type: Date, default: Date.now },
+      },
+      default: null,
     },
   },
   {
@@ -73,9 +87,10 @@ const consultationSchema = new mongoose.Schema(
 export function serializeConsultation(doc) {
   if (!doc) return null;
   const raw = doc.toObject ? doc.toObject() : { ...doc };
+  const id = raw._id ? raw._id.toString() : raw.id;
   return {
-    id: raw._id ? raw._id.toString() : raw.id,
-    _id: raw._id ? raw._id.toString() : raw.id,
+    id,
+    _id: id,
     referenceCode: raw.referenceCode,
     fullName: raw.fullName,
     email: raw.email,
@@ -86,6 +101,17 @@ export function serializeConsultation(doc) {
     message: raw.message,
     status: raw.status,
     adminNotes: raw.adminNotes,
+    image:
+      raw.image && raw.image.storageKey
+        ? {
+            hasImage: true,
+            originalName: raw.image.originalName || 'room-image',
+            mimeType: raw.image.mimeType,
+            sizeBytes: raw.image.sizeBytes,
+            uploadedAt: raw.image.uploadedAt,
+            adminImageUrl: `/api/v1/admin/consultations/${id}/image`,
+          }
+        : null,
     userId: raw.userId ? raw.userId.toString() : null,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,

@@ -1,18 +1,22 @@
 import { AppError } from '../utils/apiError.js';
+import { offerService } from './offerService.js';
 
 export const pricingService = {
   /**
    * Authoritatively calculates the configured price for a customizable product.
-   * Enforces server-side validation against options stored in MongoDB.
-   * 
+   * Enforces server-side validation against options stored in MongoDB and applies
+   * any active eligible promotional offer to basePrice only (non-stacking).
+   *
    * Formula:
-   *   finalPrice = basePrice + fabricDelta + finishDelta + sizeDelta
-   * 
+   *   discountedBasePrice = max(0, basePrice - discountAmount)
+   *   finalPrice = max(0, discountedBasePrice + fabricDelta + finishDelta + sizeDelta)
+   *
    * @param {Object} product - Product document loaded from MongoDB
    * @param {Object} config - { fabricId, finishId, sizeId }
+   * @param {Array} [activeOffers=[]] - Active published offers from MongoDB
    * @returns {Object} Price calculation breakdown
    */
-  calculateConfiguredPrice(product, config = {}) {
+  calculateConfiguredPrice(product, config = {}, activeOffers = []) {
     if (!product) {
       throw AppError.notFound('Product record not found.', 'PRODUCT_NOT_FOUND');
     }
@@ -71,19 +75,36 @@ export const pricingService = {
       throw AppError.badRequest(`Product "${product.name}" does not support size customization.`, [], 'INVALID_CUSTOMIZATION_OPTION');
     }
 
-    // 4. Calculate Authoritative Additive Prices
+    // 4. Calculate Authoritative Additive Prices + Base-Price Offer Discount
     const basePrice = Number(product.basePrice) || 0;
+    const appliedOffer = offerService.resolveBestOfferForProduct(product, activeOffers);
+    const discountAmount = appliedOffer ? appliedOffer.discountAmount : 0;
+    const discountedBasePrice = Math.max(0, basePrice - discountAmount);
+
     const fabricAdjustment = selectedFabric ? Number(selectedFabric.delta) || 0 : 0;
     const finishAdjustment = selectedFinish ? Number(selectedFinish.delta) || 0 : 0;
     const sizeAdjustment = selectedSize ? Number(selectedSize.delta) || 0 : 0;
 
-    const rawFinalPrice = basePrice + fabricAdjustment + finishAdjustment + sizeAdjustment;
+    const rawFinalPrice = discountedBasePrice + fabricAdjustment + finishAdjustment + sizeAdjustment;
     // Enforce non-negative price bound
     const finalPrice = Math.max(0, rawFinalPrice);
 
     return {
       productId: product.productId,
       basePrice,
+      originalBasePrice: basePrice,
+      discountAmount,
+      discountedBasePrice,
+      appliedOffer: appliedOffer
+        ? {
+            offerId: appliedOffer.offerId,
+            title: appliedOffer.title,
+            offerType: appliedOffer.offerType,
+            discountType: appliedOffer.discountType,
+            discountValue: appliedOffer.discountValue,
+            discountAmount: appliedOffer.discountAmount,
+          }
+        : null,
       fabricAdjustment,
       finishAdjustment,
       sizeAdjustment,

@@ -27,7 +27,7 @@ export default function Navbar() {
     { label: 'Inspiration', path: '/inspiration', icon: Compass },
     { label: 'Catalog', path: '/catalog', icon: Layers },
     { label: 'Customizer', path: '/customizer', icon: Sliders },
-    { label: 'Room Planner', path: '/room-planner', icon: Layout },
+    { label: 'Customize & Arrange', path: '/room-planner', icon: Layout },
     { label: 'Design Boards', path: '/boards', icon: Layers },
   ];
 
@@ -52,14 +52,14 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Primary Navigation */}
-        <nav className="hidden lg:flex items-center space-x-7" aria-label="Main Navigation">
+        <nav className="hidden lg:flex items-center space-x-6 xl:space-x-7" aria-label="Main Navigation">
           {primaryNavLinks.map((link) => {
             const active = isLinkActive(link.path, link.exact);
             return (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`text-sm tracking-wide transition-all duration-150 py-1 border-b-2 ${
+                className={`text-sm tracking-wide whitespace-nowrap transition-all duration-150 py-1 border-b-2 ${
                   active
                     ? 'text-forest border-forest font-semibold'
                     : 'text-charcoal-muted border-transparent hover:text-charcoal hover:border-sand'

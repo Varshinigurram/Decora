@@ -93,6 +93,11 @@ export default function SelectedFurnitureInspector({
           <h3 className="font-serif text-base font-semibold text-charcoal leading-snug">
             {selectedItem.name}
           </h3>
+          {selectedItem.activeSize?.name && (
+            <span className="text-[11px] text-forest font-medium block">
+              {selectedItem.activeSize.name}
+            </span>
+          )}
         </div>
         <button
           type="button"

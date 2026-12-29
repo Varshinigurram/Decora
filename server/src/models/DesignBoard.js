@@ -60,6 +60,19 @@ const boardItemSnapshotSchema = new mongoose.Schema(
       height: Number,
       formatted: String,
     },
+    appliedOffer: {
+      offerId: { type: String, default: null },
+      title: { type: String, default: null },
+      discountType: { type: String, default: null },
+      discountValue: { type: Number, default: 0 },
+      discountAmount: { type: Number, default: 0 },
+    },
+    priceBreakdown: {
+      originalBasePrice: { type: Number, default: null },
+      discountAmount: { type: Number, default: 0 },
+      discountedBasePrice: { type: Number, default: null },
+      adjustmentsTotal: { type: Number, default: 0 },
+    },
     addedAt: {
       type: Date,
       default: Date.now,

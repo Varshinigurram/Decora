@@ -1,6 +1,7 @@
 import DesignBoard, { serializeBoard, serializeBoardList } from '../models/DesignBoard.js';
 import Product from '../models/Product.js';
 import { pricingService } from './pricingService.js';
+import { offerService } from './offerService.js';
 import { AppError } from '../utils/apiError.js';
 import mongoose from 'mongoose';
 
@@ -171,8 +172,11 @@ export const boardService = {
 
     const { productId, quantity = 1, configuration = {} } = itemData;
 
-    // 1. Fetch canonical product from MongoDB
-    const product = await Product.findOne({ productId });
+    // 1. Fetch canonical product & active offers from MongoDB
+    const [product, activeOffers] = await Promise.all([
+      Product.findOne({ productId }),
+      offerService.getActiveOffers(),
+    ]);
     if (!product) {
       throw AppError.notFound(`Product with ID '${productId}' not found in catalog.`, 'PRODUCT_NOT_FOUND');
     }
@@ -180,13 +184,38 @@ export const boardService = {
     let unitPrice = product.basePrice;
     let isCustomized = false;
     let selectedOptions = { fabric: null, finish: null, size: null };
+    let appliedOfferSnapshot = null;
+    let priceBreakdownSnapshot = {
+      originalBasePrice: product.basePrice,
+      discountAmount: 0,
+      discountedBasePrice: product.basePrice,
+      adjustmentsTotal: 0,
+    };
 
     // 2. Authoritative pricing calculation
     if (product.customizable) {
-      const calcResult = pricingService.calculateConfiguredPrice(product, configuration);
+      const calcResult = pricingService.calculateConfiguredPrice(product, configuration, activeOffers);
       unitPrice = calcResult.finalPrice;
       selectedOptions = calcResult.selectedOptions;
       isCustomized = true;
+      if (calcResult.appliedOffer) {
+        appliedOfferSnapshot = {
+          offerId: calcResult.appliedOffer.offerId,
+          title: calcResult.appliedOffer.title,
+          discountType: calcResult.appliedOffer.discountType,
+          discountValue: calcResult.appliedOffer.discountValue,
+          discountAmount: calcResult.appliedOffer.discountAmount,
+        };
+      }
+      priceBreakdownSnapshot = {
+        originalBasePrice: calcResult.originalBasePrice,
+        discountAmount: calcResult.discountAmount,
+        discountedBasePrice: calcResult.discountedBasePrice,
+        adjustmentsTotal:
+          (calcResult.fabricAdjustment || 0) +
+          (calcResult.finishAdjustment || 0) +
+          (calcResult.sizeAdjustment || 0),
+      };
     } else {
       // Reject customization attempts on non-customizable pieces
       if (configuration.fabricId || configuration.finishId || configuration.sizeId) {
@@ -195,6 +224,23 @@ export const boardService = {
           [],
           'PRODUCT_NOT_CUSTOMIZABLE'
         );
+      }
+      const activeOffer = offerService.resolveBestOfferForProduct(product, activeOffers);
+      if (activeOffer) {
+        unitPrice = activeOffer.discountedBasePrice;
+        appliedOfferSnapshot = {
+          offerId: activeOffer.offerId,
+          title: activeOffer.title,
+          discountType: activeOffer.discountType,
+          discountValue: activeOffer.discountValue,
+          discountAmount: activeOffer.discountAmount,
+        };
+        priceBreakdownSnapshot = {
+          originalBasePrice: product.basePrice,
+          discountAmount: activeOffer.discountAmount,
+          discountedBasePrice: activeOffer.discountedBasePrice,
+          adjustmentsTotal: 0,
+        };
       }
     }
 
@@ -221,6 +267,8 @@ export const boardService = {
         height: product.dimensions?.height,
         formatted: product.dimensions?.formatted,
       },
+      appliedOffer: appliedOfferSnapshot,
+      priceBreakdown: priceBreakdownSnapshot,
       addedAt: new Date(),
     };
 
@@ -258,13 +306,16 @@ export const boardService = {
     }
 
     if (itemUpdates.configuration !== undefined) {
-      const product = await Product.findOne({ productId: item.productId });
+      const [product, activeOffers] = await Promise.all([
+        Product.findOne({ productId: item.productId }),
+        offerService.getActiveOffers(),
+      ]);
       if (!product) {
         throw AppError.notFound(`Product with ID '${item.productId}' not found in catalog.`, 'PRODUCT_NOT_FOUND');
       }
 
       if (product.customizable) {
-        const calcResult = pricingService.calculateConfiguredPrice(product, itemUpdates.configuration);
+        const calcResult = pricingService.calculateConfiguredPrice(product, itemUpdates.configuration, activeOffers);
         item.unitPrice = calcResult.finalPrice;
         item.configuration = {
           fabricId: itemUpdates.configuration.fabricId || null,
@@ -273,6 +324,24 @@ export const boardService = {
         };
         item.selectedOptions = calcResult.selectedOptions;
         item.isCustomized = true;
+        item.appliedOffer = calcResult.appliedOffer
+          ? {
+              offerId: calcResult.appliedOffer.offerId,
+              title: calcResult.appliedOffer.title,
+              discountType: calcResult.appliedOffer.discountType,
+              discountValue: calcResult.appliedOffer.discountValue,
+              discountAmount: calcResult.appliedOffer.discountAmount,
+            }
+          : null;
+        item.priceBreakdown = {
+          originalBasePrice: calcResult.originalBasePrice,
+          discountAmount: calcResult.discountAmount,
+          discountedBasePrice: calcResult.discountedBasePrice,
+          adjustmentsTotal:
+            (calcResult.fabricAdjustment || 0) +
+            (calcResult.finishAdjustment || 0) +
+            (calcResult.sizeAdjustment || 0),
+        };
       } else {
         if (itemUpdates.configuration.fabricId || itemUpdates.configuration.finishId || itemUpdates.configuration.sizeId) {
           throw AppError.badRequest(`Product "${product.name}" does not support customization options.`, [], 'PRODUCT_NOT_CUSTOMIZABLE');

@@ -23,6 +23,32 @@ import {
 import { useDesignBoards } from '../context/DesignBoardContext';
 
 /**
+ * Computes responsive width & depth (in cm) for a product based on its selected size option.
+ */
+function computeScaledDimensions(product, sizeOption, fallbackW = 80, fallbackD = 80) {
+  const baseW = product?.dimensions?.width || fallbackW;
+  const baseD = product?.dimensions?.depth || fallbackD;
+  if (!sizeOption) {
+    return { w: baseW, d: baseD };
+  }
+
+  // Check if option name explicitly specifies W × D (e.g. "8-Seater (220 × 95 cm)")
+  const match = typeof sizeOption.name === 'string' && sizeOption.name.match(/(\d+)\s*[×x]\s*(\d+)\s*cm/i);
+  if (match) {
+    return {
+      w: Number(match[1]) || baseW,
+      d: Number(match[2]) || baseD,
+    };
+  }
+
+  const factor = Number(sizeOption.scaleFactor) || 1;
+  return {
+    w: Math.round(baseW * factor),
+    d: baseD,
+  };
+}
+
+/**
  * Serializes room layout for robust dirty-state tracking.
  * Captures dimensions, positions, rotations, and configurations.
  */
@@ -307,27 +333,29 @@ export default function RoomPlannerPage() {
 
   // Add furniture piece from palette with independent instance configuration
   const handleAddFurniture = (product) => {
-    const glyphType = getFurnitureGlyphType(product);
-    const isCustomizable = Boolean(product.customizable && product.customizationOptions);
+    const canonicalProduct = PRODUCTS.find((p) => p.id === product.id) || product;
+    const glyphType = getFurnitureGlyphType(canonicalProduct);
+    const isCustomizable = Boolean(canonicalProduct.customizable && canonicalProduct.customizationOptions);
 
     let config = { fabricId: null, finishId: null, sizeId: null };
-    let configuredPrice = product.price || product.basePrice || 0;
+    let configuredPrice = canonicalProduct.price || canonicalProduct.basePrice || product.price || 0;
     let activeFabric = null;
     let activeFinish = null;
     let activeSize = null;
-    let w = product.dimensions?.width || 80;
-    let d = product.dimensions?.depth || 80;
+    let w = canonicalProduct.dimensions?.width || product.dimensions?.width || 80;
+    let d = canonicalProduct.dimensions?.depth || product.dimensions?.depth || 80;
 
     if (isCustomizable) {
-      config = getDefaultConfiguration(product);
-      const pricing = calculateConfiguredPrice(product, config);
-      configuredPrice = pricing.finalPrice;
-      activeFabric = pricing.selectedOptions.fabric;
-      activeFinish = pricing.selectedOptions.finish;
-      activeSize = pricing.selectedOptions.size;
-
-      if (activeSize?.scaleFactor && activeSize.scaleFactor !== 1) {
-        w = Math.round(w * activeSize.scaleFactor);
+      config = product.configuration || getDefaultConfiguration(canonicalProduct);
+      const pricing = calculateConfiguredPrice(canonicalProduct, config);
+      if (pricing.isValid) {
+        configuredPrice = pricing.finalPrice;
+        activeFabric = pricing.selectedOptions.fabric;
+        activeFinish = pricing.selectedOptions.finish;
+        activeSize = pricing.selectedOptions.size;
+        const scaled = computeScaledDimensions(canonicalProduct, activeSize, w, d);
+        w = scaled.w;
+        d = scaled.d;
       }
     } else if (product.configuration) {
       // Incoming customizer handoff piece
@@ -374,11 +402,12 @@ export default function RoomPlannerPage() {
         const pricing = calculateConfiguredPrice(product, nextConfig);
         if (!pricing.isValid) return item;
 
-        let newW = product.dimensions?.width || item.w;
-        let newD = product.dimensions?.depth || item.d;
-        if (pricing.selectedOptions.size?.scaleFactor) {
-          newW = Math.round(newW * pricing.selectedOptions.size.scaleFactor);
-        }
+        const { w: newW, d: newD } = computeScaledDimensions(
+          product,
+          pricing.selectedOptions.size,
+          item.w,
+          item.d
+        );
 
         const updated = {
           ...item,

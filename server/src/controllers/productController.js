@@ -1,5 +1,6 @@
 import { productService } from '../services/productService.js';
 import { pricingService } from '../services/pricingService.js';
+import { offerService } from '../services/offerService.js';
 import { apiResponse } from '../utils/apiResponse.js';
 
 export const productController = {
@@ -77,11 +78,14 @@ export const productController = {
       const { productId } = req.params;
       const { configuration } = req.body;
 
-      // 1. Fetch authoritative product from MongoDB
-      const product = await productService.getProductById(productId);
+      // 1. Fetch authoritative product & active offers from MongoDB
+      const [product, activeOffers] = await Promise.all([
+        productService.getProductById(productId),
+        offerService.getActiveOffers(),
+      ]);
 
       // 2. Perform server-side validation and additive price calculation
-      const priceBreakdown = pricingService.calculateConfiguredPrice(product, configuration);
+      const priceBreakdown = pricingService.calculateConfiguredPrice(product, configuration, activeOffers);
 
       return apiResponse.success(
         res,

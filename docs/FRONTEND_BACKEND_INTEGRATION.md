@@ -225,3 +225,23 @@ To ensure parity between frontend datasets and the backend database, dedicated s
 │ └─ Final Academic Packaging & Documentation Review                               │
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+
+---
+
+## Consultation Image Upload & Room Planner Naming Enhancement
+
+- **Room Planner Action Label:** User-facing entry points (`Navbar`, `Footer`, `ProductDetailPage`, `PriceBreakdownCard`, `ConsultationCTA`, `WishlistPage`) now use **"Customize & Arrange"** while preserving `/room-planner` and internal identifiers.
+- **Consultation Upload (`ConsultationPage.jsx`):** Submits `multipart/form-data` via shared Axios `api.post('/consultations', formData)` with client-side validation (JPG/JPEG/PNG/WEBP, max 5 MB), preview, filename display, and remove/change actions.
+- **Admin Image Preview (`AdminDashboardPage.jsx`):** Fetches `GET /api/v1/admin/consultations/:id/image` with `responseType: 'blob'` using session cookies and renders an aspect-ratio-preserving modal with graceful 404/error handling.
+- **Storage Limitation:** Local filesystem storage (`server/storage/consultations/`, gitignored) persists across normal server restarts in single-instance/local development; multi-instance or ephemeral cloud deployments require migrating `storageService.js` to an object store (e.g., S3/GCS).
+
+
+---
+
+## Seasonal & Festive Offers Integration
+
+- **Service Adapter:** `client/src/services/offerService.js` wraps `/offers` (public) and `/admin/offers` (admin) using the shared Axios client (`api.js`).
+- **Authoritative & Client Pricing:** `client/src/utils/pricingEngine.js` mirrors the backend `pricingService.js` base-price discount formula (`max(0, basePrice - discountAmount) + adjustments`) for immediate visual feedback in `ProductCustomizerPage.jsx` and `PriceBreakdownCard.jsx`, while the backend remains authoritative on `POST /api/v1/products/:productId/price` and Design Board snapshots (`boardService.js`).
+- **Customer Touchpoints:** `SeasonalOffersSection.jsx` on `HomePage.jsx` (with graceful empty state when no offers are active), `?offer=<offerId>` filtering & offer banners on `CatalogPage.jsx`, discounted pricing on `ProductCard.jsx` & `ProductDetailPage.jsx`, and itemized breakdown in `PriceBreakdownCard.jsx`.
+- **Admin Management:** `AdminOffersSection.jsx` in `AdminDashboardPage.jsx` provides full lifecycle management (Create, Edit, Save as Draft, Publish, Pause, Archive, Customer Banner Preview).

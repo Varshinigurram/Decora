@@ -11,10 +11,17 @@ router.use(authenticateJWT, requireAdmin);
 
 router.get('/dashboard', adminController.getDashboardStats);
 router.get('/consultations', adminController.getConsultations);
+router.get('/consultations/:id/image', adminController.getConsultationImage);
 router.patch('/consultations/:id/status', consultationValidators.validateStatusUpdate, adminController.updateConsultationStatus);
 
 router.get('/products', adminController.getProducts);
 router.patch('/products/:id', adminController.updateProduct);
 router.put('/products/:id', adminController.updateProduct);
+
+// Offers Management
+router.get('/offers', adminController.getOffers);
+router.post('/offers', adminController.createOffer);
+router.put('/offers/:id', adminController.updateOffer);
+router.patch('/offers/:id/status', adminController.updateOfferStatus);
 
 export default router;

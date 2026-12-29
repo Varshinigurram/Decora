@@ -6,7 +6,7 @@ export const consultationService = {
   /**
    * Submits a consultation request (supports both guest and authenticated user).
    */
-  async submitConsultation(userId, data) {
+  async submitConsultation(userId, data, imageMetadata = null) {
     const year = new Date().getFullYear();
     const randomHex = Math.random().toString(36).substring(2, 6).toUpperCase();
     const referenceCode = `DEC-${year}-${randomHex}`;
@@ -21,6 +21,7 @@ export const consultationService = {
       preferredStyle: data.preferredStyle,
       budgetRange: data.budgetRange,
       message: data.message || '',
+      image: imageMetadata || null,
       status: 'New',
     });
 

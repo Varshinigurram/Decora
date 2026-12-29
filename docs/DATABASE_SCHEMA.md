@@ -653,3 +653,19 @@ const consultationSchema = new mongoose.Schema(
   - Unique index: `{ referenceCode: 1 }`.
   - Filter index for Admin triage: `{ status: 1, createdAt: -1 }`.
   - Customer lookup: `{ userId: 1, createdAt: -1 }`.
+
+
+### Consultation Room Image Metadata (Enhancement)
+- `Consultation.image` (optional subdocument, default `null`):
+  - `storageKey`: Server-generated `<uuid>.<ext>` filename inside `server/storage/consultations/` (never exposed in serialized API responses or public static directories).
+  - `originalName`: Sanitized original filename for display.
+  - `mimeType`: `'image/jpeg' | 'image/png' | 'image/webp'`.
+  - `sizeBytes`: Integer byte length (`<= 5242880`).
+  - `uploadedAt`: Timestamp.
+- Binary image data is **never** stored as base64 in MongoDB.
+
+
+### Promotional Offers (`Offer` Collection)
+- `offerId` (unique string), `title`, `description`, `bannerImage` (local curated asset path), `offerType` (`seasonal | festive | clearance | special_promotion`), `discountType` (`percentage | fixed`), `discountValue` (> 0, <= 100 for percentage, <= min eligible `basePrice` for fixed), `applicableScope` (`all | products | categories`), `productIds[]`, `categories[]`, `startDate`, `endDate` (`endDate > startDate`), `publicationStatus` (`draft | published | paused | archived`), `timestamps`.
+- **Indexes:** `{ offerId: 1 }` (unique), `{ publicationStatus: 1, startDate: 1, endDate: 1 }`, `{ applicableScope: 1, publicationStatus: 1 }`.
+- **Design Board Snapshot Extension:** `boardItemSnapshotSchema` optionally stores `appliedOffer` (`offerId`, `title`, `discountType`, `discountValue`, `discountAmount`) and `priceBreakdown` (`originalBasePrice`, `discountAmount`, `discountedBasePrice`, `adjustmentsTotal`) so historical board snapshots remain immutable when offers change or expire.

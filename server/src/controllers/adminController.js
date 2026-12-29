@@ -1,5 +1,6 @@
 import { adminService } from '../services/adminService.js';
 import { productService } from '../services/productService.js';
+import { offerService } from '../services/offerService.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 
 export const adminController = {
@@ -30,6 +31,20 @@ export const adminController = {
     }
   },
 
+  async getConsultationImage(req, res, next) {
+    try {
+      const { buffer, mimeType, originalName } = await adminService.getConsultationImage(req.params.id);
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Content-Disposition', `inline; filename="${originalName || 'room-image'}"`);
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      return res.status(200).send(buffer);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async getProducts(req, res, next) {
     try {
       const result = await productService.getProducts({ ...req.query, limit: req.query.limit || 48 });
@@ -43,6 +58,43 @@ export const adminController = {
     try {
       const updated = await adminService.updateProduct(req.params.id, req.body);
       return ApiResponse.success(res, 200, 'Product updated successfully', updated);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getOffers(req, res, next) {
+    try {
+      const offers = await offerService.listAllOffers();
+      return ApiResponse.success(res, 200, 'Offers retrieved successfully', { offers });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async createOffer(req, res, next) {
+    try {
+      const offer = await offerService.createOffer(req.body);
+      return ApiResponse.success(res, 201, 'Offer created successfully', { offer });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateOffer(req, res, next) {
+    try {
+      const offer = await offerService.updateOffer(req.params.id, req.body);
+      return ApiResponse.success(res, 200, 'Offer updated successfully', { offer });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateOfferStatus(req, res, next) {
+    try {
+      const { publicationStatus } = req.body || {};
+      const offer = await offerService.updateOfferStatus(req.params.id, publicationStatus);
+      return ApiResponse.success(res, 200, 'Offer status updated successfully', { offer });
     } catch (err) {
       next(err);
     }

@@ -20,7 +20,10 @@ export default function PriceBreakdownCard({
 
   const inWishlist = product ? isInWishlist(product.id) : false;
 
-  const basePrice = pricingResult?.basePrice ?? 0;
+  const basePrice = pricingResult?.originalBasePrice ?? pricingResult?.basePrice ?? 0;
+  const discountAmount = pricingResult?.discountAmount ?? 0;
+  const discountedBasePrice = pricingResult?.discountedBasePrice ?? basePrice;
+  const appliedOffer = pricingResult?.appliedOffer || null;
   const fabricDelta = pricingResult?.fabricAdjustment ?? pricingResult?.fabricDelta ?? 0;
   const finishDelta = pricingResult?.finishAdjustment ?? pricingResult?.finishDelta ?? 0;
   const sizeDelta = pricingResult?.sizeAdjustment ?? pricingResult?.sizeDelta ?? 0;
@@ -65,6 +68,24 @@ export default function PriceBreakdownCard({
         size: selectedSize || null,
       },
       dimensions: product.dimensions || null,
+      appliedOffer: calculated?.appliedOffer
+        ? {
+            offerId: calculated.appliedOffer.offerId,
+            title: calculated.appliedOffer.title,
+            discountType: calculated.appliedOffer.discountType,
+            discountValue: calculated.appliedOffer.discountValue,
+            discountAmount: calculated.discountAmount || 0,
+          }
+        : null,
+      priceBreakdown: {
+        originalBasePrice: calculated?.originalBasePrice ?? basePrice,
+        discountAmount: calculated?.discountAmount ?? 0,
+        discountedBasePrice: calculated?.discountedBasePrice ?? basePrice,
+        adjustmentsTotal:
+          (calculated?.fabricAdjustment || 0) +
+          (calculated?.finishAdjustment || 0) +
+          (calculated?.sizeAdjustment || 0),
+      },
       addedAt: new Date().toISOString(),
     };
 
@@ -151,9 +172,25 @@ export default function PriceBreakdownCard({
       {/* Itemized Calculation Ledger */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs py-1.5 border-b border-sand/30">
-          <span className="text-charcoal-muted">Base Specification:</span>
+          <span className="text-charcoal-muted">Original Base Price:</span>
           <PriceDisplay amount={basePrice} size="sm" />
         </div>
+
+        {appliedOffer && discountAmount > 0 && (
+          <>
+            <div className="flex items-center justify-between text-xs py-1.5 border-b border-sand/30 text-forest">
+              <div className="flex flex-col pr-2">
+                <span className="font-medium">Promotional Offer</span>
+                <span className="text-[11px] truncate max-w-[170px]">{appliedOffer.title}</span>
+              </div>
+              <span className="font-mono font-semibold shrink-0">-{formatINR(discountAmount)}</span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1.5 border-b border-sand/30 font-medium text-charcoal">
+              <span>Discounted Base Price:</span>
+              <PriceDisplay amount={discountedBasePrice} size="sm" className="text-forest font-semibold" />
+            </div>
+          </>
+        )}
 
         {selectedFabric && formatDeltaRow('Upholstery Fabric', selectedFabric, fabricDelta)}
         {selectedFinish && formatDeltaRow('Timber Finish', selectedFinish, finishDelta)}
@@ -233,9 +270,10 @@ export default function PriceBreakdownCard({
           size="md"
           className="w-full flex items-center justify-center gap-2"
           onClick={handleNavigateRoomPlanner}
+          title="Place, customize and arrange furniture to create your ideal space."
         >
-          <Compass className="w-4 h-4 text-forest" />
-          <span>Place in Room Planner</span>
+          <Compass className="w-4 h-4 text-forest shrink-0" />
+          <span>Customize &amp; Arrange</span>
         </Button>
       </div>
 

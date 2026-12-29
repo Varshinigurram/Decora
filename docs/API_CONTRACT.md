@@ -601,3 +601,26 @@ All administrative routes require `authenticateJWT` **AND** `requireRole('admin'
     "adminNotes": "Spoke with client on phone; scheduled design call for Friday."
   }
   ```
+
+
+---
+
+### 9.4. Consultation Room Image Upload & Admin Retrieval (Enhancement)
+- `POST /api/v1/consultations` — Accepts `multipart/form-data` (as well as `application/json` when no image is attached).
+  - Optional file field: `image` (single file, max `5 MB`, formats: `JPG`, `JPEG`, `PNG`, `WEBP` verified by binary magic bytes).
+  - Response `data.image`: `null` when omitted, or `{ hasImage: true, originalName, mimeType, sizeBytes, uploadedAt, adminImageUrl }`.
+- `GET /api/v1/admin/consultations/:id/image` — Admin-only (`authenticateJWT` + `requireAdmin`) binary image retrieval.
+  - Response headers: `Content-Type`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`, `Content-Disposition: inline`.
+  - Returns `401` (unauthenticated), `403` (non-admin), or `404` (invalid ID, no image uploaded, or missing file on disk).
+
+
+---
+
+### 9.5. Seasonal & Festive Offers Endpoints
+- `GET /api/v1/offers` — Public: lists currently active published offers (`publicationStatus === 'published'` and `startDate <= now <= endDate`).
+- `GET /api/v1/offers/:id` — Public: retrieves a single active offer by `_id` or `offerId` (`404` if draft, paused, scheduled, expired, or archived).
+- `GET /api/v1/admin/offers` — Admin-only: lists all offers with server-computed `effectiveStatus` (`Draft`, `Scheduled`, `Active`, `Paused`, `Expired`, `Archived`).
+- `POST /api/v1/admin/offers` — Admin-only: creates an offer with date, discount, and product/category scope validation.
+- `PUT /api/v1/admin/offers/:id` — Admin-only: updates an existing offer.
+- `PATCH /api/v1/admin/offers/:id/status` — Admin-only: transitions `publicationStatus` (`draft`, `published`, `paused`, `archived`).
+- **Pricing Integration:** `POST /api/v1/products/:productId/price` and `GET /api/v1/products*` evaluate active offers server-side, applying the single best deterministic discount to `basePrice` only (`discountedBasePrice + fabricAdjustment + finishAdjustment + sizeAdjustment`).

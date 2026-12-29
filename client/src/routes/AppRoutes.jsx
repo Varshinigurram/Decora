@@ -39,16 +39,16 @@ export default function AppRoutes() {
         <Route path="/consultation" element={<ConsultationPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute adminOnly={true}>
-              <AdminDashboardPage />
-            </ProtectedRoute>
-          }
-        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AdminDashboardPage />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }

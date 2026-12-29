@@ -185,7 +185,7 @@ export default function WishlistPage() {
                 Ready to envision these pieces in your space?
               </h3>
               <p className="text-sm text-charcoal-muted max-w-xl">
-                Organize your selected pieces into thematic Design Boards or arrange them inside the 2D Room Planner to check scale and layout.
+                Place, customize and arrange furniture to create your ideal space, or organize your selected pieces into thematic Design Boards.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -195,9 +195,12 @@ export default function WishlistPage() {
                   <span>Design Boards</span>
                 </Button>
               </Link>
-              <Link to="/room-planner">
+              <Link
+                to="/room-planner"
+                title="Place, customize and arrange furniture to create your ideal space."
+              >
                 <Button variant="primary" size="sm" className="flex items-center gap-2">
-                  <span>Room Planner</span>
+                  <span>Customize &amp; Arrange</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>

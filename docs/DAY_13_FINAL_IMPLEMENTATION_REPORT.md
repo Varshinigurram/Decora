@@ -315,3 +315,72 @@ All requirements of Day 13—security remediation, guest storage backward compat
 git add .
 git commit -m "feat(platform): complete user data persistence and admin integration"
 ```
+
+---
+
+## 13. Post-Day 13 Stabilization: Critical Bug Repairs & Resolution Addendum
+
+### 13.1 Issue 1 — Admin Dashboard Access Resolution
+- **Root Cause Analysis:**
+  1. *Rotated Unrecoverable Admin Password:* The post-audit password rotation script generated an unrecoverable 64-hex string and stored it directly without exposing it. Concurrently, `server/scripts/seedAdmin.js` had a safeguard that rejected password updates if the admin record already existed, preventing developers from setting a known development credential.
+  2. *CORS Loopback Mismatch:* `server/src/app.js` strictly matched `env.CLIENT_URL` (`http://localhost:5173`). Accessing the development client via `http://127.0.0.1:5173` omitted the `Access-Control-Allow-Origin` header, causing browser preflight and credential exchange failures.
+  3. *Unsettled Dashboard Queries:* `client/src/pages/AdminDashboardPage.jsx` used `Promise.all` across three separate admin endpoints, causing an all-or-nothing crash if any secondary query encountered an issue.
+- **Remediations Implemented:**
+  - `server/scripts/rotateAdminPassword.js`: Enhanced to accept `ADMIN_PASSWORD` from environment variables or CLI arguments safely, applying full bcrypt complexity hashing and token version invalidation.
+  - `server/scripts/seedAdmin.js`: Added `--force` and `--update` flags to allow updating an existing administrator's password safely.
+  - `server/src/app.js`: Configured development CORS to permit both `http://localhost:5173` and `http://127.0.0.1:5173` with credentials.
+  - `client/src/pages/AdminDashboardPage.jsx`: Refactored to `Promise.allSettled` with graceful degradation, preventing dashboard blank screens.
+
+### 13.2 Issue 2 — Wishlist Page Product Display Resolution
+- **Root Cause Analysis:**
+  - `client/src/pages/WishlistPage.jsx` was previously committed as a static placeholder view that unconditionally rendered *"Your wishlist is currently empty"*. While `WishlistContext.jsx` accurately maintained `wishlistIds` (`Set`) and updated the navbar badge, `/wishlist` did not consume `useWishlist` or resolve saved product IDs against the catalog.
+- **Remediations Implemented:**
+  - Implemented full reactive catalog product hydration in `client/src/pages/WishlistPage.jsx`.
+  - Consumed `useWishlist()` (`wishlistIds`, `wishlistCount`, `removeFromWishlist`, `clearWishlist`, `isLoading`).
+  - Implemented product resolution with instant baseline from local canonical `PRODUCTS` overlaid with live backend `productService.getProducts()`.
+  - Built responsive 3-column architectural product grid using `ProductCard` with live images, categories, dimensions, prices, and direct "Remove from saved" action.
+  - Added "Clear All" with confirmation modal/banner, empty state with catalog exploration links, and a "Next Step in Design" callout linking to Design Boards and the 2D Room Planner.
+
+### 13.3 Automated & Live Browser Verification
+- **Automated Tests:** 110/110 passing across 5 test suites (`server test`).
+- **Production Build:** Vite built successfully (`client run build`).
+- **Browser Subagent E2E Verification:**
+  - Verified catalog addition -> badge increment -> wishlist grid rendering -> remove -> empty state.
+  - Verified unauthenticated `/admin` protection -> shared `/login` authentication -> automatic redirect to `/admin` -> full dashboard rendering with all 4 metric cards and consultation table -> sign out.
+
+
+
+---
+
+## 14. Post-Day 13 Enhancement: Room Planner Naming & Consultation Image Upload
+
+### 14.1 Room Planner Action Rename
+- Updated customer-facing labels from `"Place in Room Planner"` / `"Room Planner"` to **"Customize & Arrange"** (with supporting tooltip/copy `"Place, customize and arrange furniture to create your ideal space."`) across:
+  - `client/src/components/customizer/PriceBreakdownCard.jsx`
+  - `client/src/pages/ProductDetailPage.jsx`
+  - `client/src/components/home/ConsultationCTA.jsx`
+  - `client/src/pages/WishlistPage.jsx`
+  - `client/src/components/layout/Navbar.jsx`
+  - `client/src/components/layout/Footer.jsx`
+- Preserved `/room-planner` route, product context navigation, and internal identifiers.
+
+### 14.2 Consultation Customer Image Upload & Admin Preview
+- **Backend:** Added `multer` multipart handling (`server/src/middleware/uploadMiddleware.js`), modular local storage with magic-byte validation (`server/src/services/storageService.js`), `Consultation.image` metadata subdocument (`server/src/models/Consultation.js`), compensating file cleanup on DB failure (`server/src/controllers/consultationController.js`), and admin-only retrieval endpoint `GET /api/v1/admin/consultations/:id/image` (`server/src/routes/adminRoutes.js`, `adminController.js`, `adminService.js`).
+- **Frontend:** Implemented full `ConsultationPage.jsx` submission with optional room image upload, client validation (JPG/JPEG/PNG/WEBP, max 5 MB), preview, and remove/change actions; integrated `"View Image"` action and preview modal into `AdminDashboardPage.jsx`.
+- **Storage Note:** Local filesystem storage (`server/storage/consultations/`, excluded from Git) is suitable for local/single-instance development; multi-instance or ephemeral hosting requires swapping `storageService.js` to cloud object storage.
+- **Verification:**
+  - Automated tests: `npm --prefix server test` -> **120 / 120 passing** across 5 suites (including 10 new upload, magic-byte, cleanup, and admin authorization tests).
+  - Production build: `npm --prefix client run build` -> **clean build in 7.32s**.
+  - Live browser verification: Verified `"Customize & Arrange"` navigation, `/consultation` upload & `DEC-2026-IKVQ` submission, and `/admin` image preview modal without public header.
+
+
+---
+
+## 15. Seasonal & Festive Offers Management System
+
+- **Backend:** Added `Offer` model (`server/src/models/Offer.js`), `offerService.js`, `offerController.js`, `offerRoutes.js` (`/api/v1/offers`), and admin offer endpoints (`/api/v1/admin/offers*`). Integrated server-authoritative base-price discount calculation into `pricingService.js`, `productService.js`, `productController.js`, `DesignBoard.js`, and `boardService.js` (immutable snapshots).
+- **Frontend:** Added `offerService.js`, `SeasonalOffersSection.jsx` on `HomePage.jsx`, `?offer=` filtering on `CatalogPage.jsx`, offer badges/pricing on `ProductCard.jsx` and `ProductDetailPage.jsx`, itemized promotional breakdown in `PriceBreakdownCard.jsx` + `pricingEngine.js`, and `AdminOffersSection.jsx` in `AdminDashboardPage.jsx`.
+- **Verification:**
+  - Automated tests: `npm --prefix server test` -> **128 / 128 passing** across 6 suites (including 7 comprehensive offer lifecycle, validation, pricing, non-stacking, and snapshot tests in `server/tests/offers.test.js`).
+  - Client production build: `npm --prefix client run build` -> clean build (`0` errors).
+  - Live browser verification on `http://localhost:5173`: verified Homepage empty state, Admin Create/Publish/Preview, Homepage active banner -> Catalog `?offer=` filtering -> Customizer breakdown (`₹28,000` -> `-₹2,800` -> `₹25,200` + `₹3,500` = `₹28,700`), and Admin Archive reverting Homepage to empty state.

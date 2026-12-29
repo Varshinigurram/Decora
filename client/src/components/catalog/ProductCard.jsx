@@ -61,6 +61,13 @@ export default function ProductCard({
               Made to Order
             </Badge>
           )}
+          {product?.activeOffer && (
+            <Badge variant="forest" size="xs">
+              {product.activeOffer.discountType === 'percentage'
+                ? `${product.activeOffer.discountValue}% OFF`
+                : `₹${product.activeOffer.discountAmount} OFF`}
+            </Badge>
+          )}
         </div>
 
         {/* Wishlist Heart Toggle */}
@@ -124,9 +131,22 @@ export default function ProductCard({
         {/* Pricing Strip */}
         <div className="pt-2 border-t border-sand/30 flex items-baseline justify-between">
           <span className="text-[11px] text-charcoal-muted uppercase tracking-wider">
-            Starting from
+            {product?.activeOffer ? product.activeOffer.title : 'Starting from'}
           </span>
-          <PriceDisplay amount={product?.basePrice} size="md" className="font-semibold" />
+          {product?.activeOffer ? (
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-taupe line-through font-mono">
+                <PriceDisplay amount={product?.basePrice} size="sm" />
+              </span>
+              <PriceDisplay
+                amount={product.activeOffer.discountedBasePrice}
+                size="md"
+                className="font-semibold text-forest"
+              />
+            </div>
+          ) : (
+            <PriceDisplay amount={product?.basePrice} size="md" className="font-semibold" />
+          )}
         </div>
       </div>
     </div>

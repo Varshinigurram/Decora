@@ -43,7 +43,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link to="/room-planner" className="hover:text-forest transition-colors">
-                  2D Room Planner
+                  Customize &amp; Arrange
                 </Link>
               </li>
               <li>

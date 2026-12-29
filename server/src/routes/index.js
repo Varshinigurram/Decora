@@ -5,6 +5,7 @@ import productRoutes from './productRoutes.js';
 import wishlistRoutes from './wishlistRoutes.js';
 import boardRoutes from './boardRoutes.js';
 import consultationRoutes from './consultationRoutes.js';
+import offerRoutes from './offerRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import { authenticateJWT } from '../middleware/authMiddleware.js';
 import { requireAdmin } from '../middleware/roleMiddleware.js';
@@ -29,6 +30,9 @@ router.use('/design-boards', boardRoutes);
 
 // Mount Consultations Routes: /api/v1/consultations/*
 router.use('/consultations', consultationRoutes);
+
+// Mount Public Active Offers Routes: /api/v1/offers/*
+router.use('/offers', offerRoutes);
 
 // Test/Verification endpoint for admin role authorization
 router.get('/admin/test', authenticateJWT, requireAdmin, (req, res) => {

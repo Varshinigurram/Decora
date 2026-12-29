@@ -24,7 +24,7 @@ export function renderFurnitureGlyph(type, w, d, isSelected, hasCollision, activ
     case 'sofa': {
       const armWidth = Math.min(18, w * 0.1);
       const backDepth = Math.min(20, d * 0.25);
-      const cushionCount = w > 180 ? 3 : 2;
+      const cushionCount = w >= 245 ? 4 : w > 180 ? 3 : 2;
       const seatWidth = w - armWidth * 2;
       const cushionW = seatWidth / cushionCount;
       const seatDepth = d - backDepth;

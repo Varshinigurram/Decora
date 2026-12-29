@@ -145,3 +145,13 @@ Each customer account maintains **one active refresh token session**:
 - **Zero Hardcoded Credentials:** Registration is strictly restricted to `customer` accounts.
 - **CLI Provisioning:** Run `node server/scripts/seedAdmin.js <email> <password> [fullName]` (or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`).
 - **Idempotence:** If an administrator account already exists with that email, the script logs the existing account and exits with code 0 without modifying credentials.
+
+
+---
+
+## 8. Private Consultation Image Upload & Retrieval Security
+
+- **Server-Side Magic-Byte Validation:** `storageService.js` inspects actual binary headers (JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WEBP `RIFF....WEBP`) instead of trusting client filenames or MIME types.
+- **Size & Path Safety:** Multer `memoryStorage()` enforces a 5 MB single-file limit; server generates UUID filenames (`<uuid>.<ext>`), stores files outside public static directories (`server/storage/consultations/`), and validates `storageKey` against a strict UUID regex to prevent path traversal.
+- **Authorized Retrieval:** `GET /api/v1/admin/consultations/:id/image` is gated by `authenticateJWT` and `requireAdmin`, with `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`.
+- **Compensating Cleanup:** If consultation persistence fails after saving an image, `consultationController` deletes the stored file so no orphaned uploads remain.

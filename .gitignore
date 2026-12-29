@@ -38,6 +38,10 @@ pnpm-debug.log*
 *.db
 uploads/*
 !uploads/.gitkeep
+server/storage/*
+!server/storage/consultations/
+server/storage/consultations/*
+!server/storage/consultations/.gitkeep
 
 # ==========================================
 # Operating system files

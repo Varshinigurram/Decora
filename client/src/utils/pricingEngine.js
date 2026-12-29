@@ -119,20 +119,55 @@ export function validateConfiguration(product, config) {
   };
 }
 
+export function computeOfferDiscount(basePrice, offer) {
+  const safeBase = Math.max(0, Number(basePrice) || 0);
+  if (!offer || safeBase === 0) {
+    return {
+      originalBasePrice: safeBase,
+      discountAmount: 0,
+      discountedBasePrice: safeBase,
+      appliedOffer: null,
+    };
+  }
+
+  let rawDiscount = 0;
+  if (offer.discountType === 'percentage') {
+    rawDiscount = Math.round((safeBase * Number(offer.discountValue || 0)) / 100);
+  } else if (offer.discountType === 'fixed') {
+    rawDiscount = Math.round(Number(offer.discountValue || 0));
+  }
+
+  const discountAmount = Math.max(0, Math.min(safeBase, rawDiscount));
+  const discountedBasePrice = Math.max(0, safeBase - discountAmount);
+
+  return {
+    originalBasePrice: safeBase,
+    discountAmount,
+    discountedBasePrice,
+    appliedOffer: discountAmount > 0 ? offer : null,
+  };
+}
+
 /**
  * Computes the itemized additive price for a product and selected configuration.
- * 
+ *
  * Formula:
- *   Final Price = Base Price + Fabric Adjustment + Finish Adjustment + Size Adjustment
- * 
+ *   Discounted Base Price = max(0, Base Price - Offer Discount)
+ *   Final Price = max(0, Discounted Base Price + Fabric Adjustment + Finish Adjustment + Size Adjustment)
+ *
  * @param {Object} product - Product record
  * @param {Object} config - { fabricId, finishId, sizeId }
+ * @param {Object|null} [offerOverride] - Optional active offer override
  * @returns {Object} Itemized calculation result
  */
-export function calculateConfiguredPrice(product, config) {
+export function calculateConfiguredPrice(product, config, offerOverride = undefined) {
   if (!product) {
     return {
       basePrice: 0,
+      originalBasePrice: 0,
+      discountAmount: 0,
+      discountedBasePrice: 0,
+      appliedOffer: null,
       fabricAdjustment: 0,
       finishAdjustment: 0,
       sizeAdjustment: 0,
@@ -144,15 +179,22 @@ export function calculateConfiguredPrice(product, config) {
   }
 
   const basePrice = typeof product.basePrice === 'number' ? product.basePrice : 0;
+  const activeOffer = offerOverride !== undefined ? offerOverride : product.activeOffer || null;
+  const { originalBasePrice, discountAmount, discountedBasePrice, appliedOffer } =
+    computeOfferDiscount(basePrice, activeOffer);
 
-  // Non-customizable products return base price
+  // Non-customizable products return discounted base price
   if (!product.customizable || !product.customizationOptions) {
     return {
       basePrice,
+      originalBasePrice,
+      discountAmount,
+      discountedBasePrice,
+      appliedOffer,
       fabricAdjustment: 0,
       finishAdjustment: 0,
       sizeAdjustment: 0,
-      finalPrice: Math.max(0, basePrice),
+      finalPrice: Math.max(0, discountedBasePrice),
       isValid: true,
       errors: [],
       selectedOptions: { fabric: null, finish: null, size: null },
@@ -174,11 +216,16 @@ export function calculateConfiguredPrice(product, config) {
   const sizeAdjustment = selectedSize ? Number(selectedSize.delta) || 0 : 0;
 
   // Compute additive total with non-negative guard
-  const calculatedTotal = basePrice + fabricAdjustment + finishAdjustment + sizeAdjustment;
+  const calculatedTotal =
+    discountedBasePrice + fabricAdjustment + finishAdjustment + sizeAdjustment;
   const finalPrice = Math.max(0, calculatedTotal);
 
   return {
     basePrice,
+    originalBasePrice,
+    discountAmount,
+    discountedBasePrice,
+    appliedOffer,
     fabricAdjustment,
     finishAdjustment,
     sizeAdjustment,

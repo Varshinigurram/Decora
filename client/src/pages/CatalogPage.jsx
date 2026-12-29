@@ -8,6 +8,7 @@ import ProductGrid from '../components/catalog/ProductGrid';
 import Pagination from '../components/common/Pagination';
 import Button from '../components/common/Button';
 import productService from '../services/productService';
+import offerService from '../services/offerService';
 import {
   getUniqueCategories,
   getUniqueRoomTypes,
@@ -33,6 +34,8 @@ export default function CatalogPage() {
   const [error, setError] = useState(null);
   const [isFallback, setIsFallback] = useState(false);
   const [filterMeta, setFilterMeta] = useState(null);
+  const [activeOfferFilter, setActiveOfferFilter] = useState(null);
+  const offerParam = searchParams.get('offer') || '';
 
   // Static fallback options for instantaneous initial render
   const initialRoomOptions = useMemo(() => getUniqueRoomTypes(), []);
@@ -137,17 +140,48 @@ export default function CatalogPage() {
         params.material = selectedMaterials.join(',');
       }
 
-      const result = await productService.getProducts(params);
-      setProducts(result.products || []);
-      setPagination(
-        result.pagination || {
+      if (offerParam) {
+        const [offerObj, result] = await Promise.all([
+          offerService.getActiveOfferById(offerParam).catch(() => null),
+          productService.getProducts({ ...params, page: 1, limit: 48 }),
+        ]);
+        setActiveOfferFilter(offerObj);
+        const allProds = result.products || [];
+        const eligible = offerObj
+          ? allProds.filter((p) => {
+              if (offerObj.applicableScope === 'all') return true;
+              if (offerObj.applicableScope === 'categories') {
+                return (offerObj.categories || []).includes(p.category);
+              }
+              if (offerObj.applicableScope === 'products') {
+                return (offerObj.productIds || []).includes(p.productId || p.id);
+              }
+              return false;
+            })
+          : [];
+        const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+        setProducts(eligible.slice(startIdx, startIdx + ITEMS_PER_PAGE));
+        setPagination({
           page: currentPage,
           limit: ITEMS_PER_PAGE,
-          total: result.products?.length || 0,
-          pages: Math.ceil((result.products?.length || 0) / ITEMS_PER_PAGE) || 1,
-        }
-      );
-      setIsFallback(Boolean(result.isFallback));
+          total: eligible.length,
+          pages: Math.ceil(eligible.length / ITEMS_PER_PAGE) || 1,
+        });
+        setIsFallback(Boolean(result.isFallback));
+      } else {
+        setActiveOfferFilter(null);
+        const result = await productService.getProducts(params);
+        setProducts(result.products || []);
+        setPagination(
+          result.pagination || {
+            page: currentPage,
+            limit: ITEMS_PER_PAGE,
+            total: result.products?.length || 0,
+            pages: Math.ceil((result.products?.length || 0) / ITEMS_PER_PAGE) || 1,
+          }
+        );
+        setIsFallback(Boolean(result.isFallback));
+      }
     } catch (err) {
       console.error('Error fetching catalog products:', err);
       setError(err?.message || 'Unable to connect to the furniture catalog service.');
@@ -165,6 +199,7 @@ export default function CatalogPage() {
     rawMaxPrice,
     inStockOnly,
     selectedMaterials,
+    offerParam,
   ]);
 
   useEffect(() => {
@@ -287,6 +322,33 @@ export default function CatalogPage() {
           </Button>
         </div>
       </div>
+
+      {/* Active Seasonal Offer Banner */}
+      {offerParam && (
+        <div className="p-4 bg-forest/5 border border-forest/30 rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div>
+            <span className="uppercase tracking-wider text-forest font-semibold block">
+              {activeOfferFilter ? 'Active Seasonal Offer' : 'Offer Unavailable'}
+            </span>
+            <p className="text-charcoal font-medium mt-0.5">
+              {activeOfferFilter
+                ? `${activeOfferFilter.title} — ${
+                    activeOfferFilter.discountType === 'percentage'
+                      ? `${activeOfferFilter.discountValue}% off base price`
+                      : `₹${activeOfferFilter.discountAmount || activeOfferFilter.discountValue} off base price`
+                  }`
+                : 'This promotional offer is either expired, paused, or no longer active.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => updateParams({ offer: null })}
+            className="px-3 py-1.5 rounded border border-forest/30 bg-white text-forest hover:bg-forest hover:text-ivory transition-colors font-medium self-start sm:self-auto"
+          >
+            Clear Offer Filter
+          </button>
+        </div>
+      )}
 
       {/* Offline Fallback Banner */}
       {isFallback && (

@@ -14,15 +14,24 @@ app.use(helmet());
 
 // 2. Strict Cross-Origin Resource Sharing (CORS) Configuration
 // NOTE: Browser specifications strictly forbid wildcard ('*') origins when credentials: true is set.
+const ALLOWED_DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
+];
+
 const corsOptions = {
   origin: (origin, callback) => {
     // Allow requests with no origin (like server-to-server or curl)
     if (!origin || origin === env.CLIENT_URL) {
-      callback(null, true);
-    } else {
-      // Do not reflect Access-Control-Allow-Origin for unauthorized origins
-      callback(null, false);
+      return callback(null, true);
     }
+    if (env.NODE_ENV === 'development' && ALLOWED_DEV_ORIGINS.includes(origin)) {
+      return callback(null, true);
+    }
+    // Do not reflect Access-Control-Allow-Origin for unauthorized origins
+    callback(null, false);
   },
   credentials: true, // Required for Axios withCredentials: true (HTTP-only session cookies)
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

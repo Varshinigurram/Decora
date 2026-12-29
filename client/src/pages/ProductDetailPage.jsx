@@ -279,12 +279,37 @@ export default function ProductDetailPage() {
 
           {/* Pricing & Stock Status */}
           <div className="p-4 bg-white border border-sand/50 rounded shadow-subtle space-y-3">
+            {product.activeOffer && (
+              <div className="p-2.5 rounded bg-forest/5 border border-forest/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-forest">
+                  {product.activeOffer.title}
+                </span>
+                <span className="font-mono font-semibold text-forest">
+                  {product.activeOffer.discountType === 'percentage'
+                    ? `${product.activeOffer.discountValue}% Off Base Price`
+                    : `₹${product.activeOffer.discountAmount} Off Base Price`}
+                </span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between">
               <div>
                 <span className="text-[11px] uppercase tracking-wider text-charcoal-muted block">
                   {product.customizable ? 'Starting Base Price' : 'Direct Studio Price'}
                 </span>
-                <PriceDisplay amount={product.basePrice} size="xl" className="font-semibold" />
+                {product.activeOffer ? (
+                  <div className="flex items-baseline gap-2.5 mt-0.5">
+                    <PriceDisplay
+                      amount={product.activeOffer.discountedBasePrice}
+                      size="xl"
+                      className="font-semibold text-forest"
+                    />
+                    <span className="text-sm text-taupe line-through">
+                      <PriceDisplay amount={product.basePrice} size="sm" />
+                    </span>
+                  </div>
+                ) : (
+                  <PriceDisplay amount={product.basePrice} size="xl" className="font-semibold" />
+                )}
               </div>
 
               {product.inStock ? (
@@ -369,10 +394,14 @@ export default function ProductDetailPage() {
               </button>
 
               {/* Room Planner Launch */}
-              <Link to="/room-planner" className="w-full">
+              <Link
+                to="/room-planner"
+                className="w-full"
+                title="Place, customize and arrange furniture to create your ideal space."
+              >
                 <Button variant="secondary" size="md" className="w-full flex items-center justify-center gap-1.5">
-                  <Layout className="w-3.5 h-3.5 text-forest" />
-                  <span>Place in Planner</span>
+                  <Layout className="w-3.5 h-3.5 text-forest shrink-0" />
+                  <span>Customize &amp; Arrange</span>
                 </Button>
               </Link>
             </div>
