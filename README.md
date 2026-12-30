@@ -1,5 +1,7 @@
 # Décora – Interior Design & Furniture Customization Platform
 
+[![CI](https://github.com/Varshinigurram/Decora/actions/workflows/ci.yml/badge.svg)](https://github.com/Varshinigurram/Decora/actions/workflows/ci.yml)
+
 > **Academic Subject:** Frontend Web Development (Primary Focus)  
 > **Tech Stack:** React.js, Vite, Tailwind CSS, Lucide React, Framer Motion | Node.js, Express.js | MongoDB, Mongoose  
 > **Standardized Conventions:** Currency in INR (₹), Metric units (cm / m), API prefix `/api/v1`  
@@ -126,5 +128,19 @@ Decora/
 - `/api/v1/room-plans` – 2D room layouts, dimensions, and item coordinates
 - `/api/v1/consultations` – Consultation intake form submission
 - `/api/v1/admin` – Protected administrative operations (product CRUD, consultation status)
+
+---
+
+## ⚙️ Continuous Integration (GitHub Actions)
+
+Décora uses **GitHub Actions** (`.github/workflows/ci.yml`) to automatically verify code health on every integration event without requiring manual setup or production credentials.
+
+- **When it runs:** Automatically on every `push` to `main` and every `pull_request` targeting `main` (superseded runs on the same branch/PR are cancelled automatically).
+- **Backend Checks (`backend-ci` in `server/`):**
+  - Provisions a disposable `mongo:7` service container with health checks and connects strictly to an isolated `decora_test` database.
+  - Installs dependencies with `npm ci` (Node.js 22 with npm caching) and runs the full automated test suite (`npm test`).
+- **Frontend Checks (`frontend-ci` in `client/`):**
+  - Installs dependencies with `npm ci` (Node.js 22 with npm caching) and verifies the Vite production bundle (`npm run build`).
+- **Viewing Results:** Open the **Actions** tab in the [Varshinigurram/Decora](https://github.com/Varshinigurram/Decora/actions) repository on GitHub and select the **CI** workflow to inspect individual job logs and Pull Request check statuses.
 
 ---
