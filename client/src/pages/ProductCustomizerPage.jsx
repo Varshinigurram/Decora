@@ -222,40 +222,48 @@ export default function ProductCustomizerPage() {
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Badge variant="forest" size="xs">
-                Bespoke Atelier
+                Customize
               </Badge>
               <span className="text-xs uppercase tracking-wider text-taupe font-medium">
-                {product.category} &bull; {product.style}
+                {product.category}
               </span>
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-charcoal">
-              Configure {product.name}
+              Customize {product.name}
             </h1>
             <p className="text-sm text-charcoal-muted max-w-2xl leading-relaxed">
               {product.description}
             </p>
           </div>
 
-          <Link
-            to={`/catalog/${product.slug || product.id}`}
-            className="inline-flex items-center gap-1.5 text-xs text-forest hover:text-forest-dark font-medium pb-1"
-          >
-            <span>View Full Specifications & PDP</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex items-center gap-4 pb-1 shrink-0">
+            <Link
+              to="/catalog"
+              className="text-xs text-taupe hover:text-charcoal font-medium"
+            >
+              &larr; Back to Products
+            </Link>
+            <Link
+              to={`/catalog/${product.id}`}
+              className="inline-flex items-center gap-1.5 text-xs text-forest hover:text-forest-dark font-medium"
+            >
+              <span>View Details</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
         {/* Configurator Workspace Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Staged Architectural Product Canvas (7 Cols) */}
+          {/* Left Column: Staged Product Canvas (7 Cols) */}
           <div className="lg:col-span-7 space-y-6">
             <div className="card-architectural p-6 bg-white overflow-hidden space-y-4 shadow-subtle">
               {/* Preview Mode Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-taupe font-medium">
+                <span className="text-xs text-charcoal-muted font-medium">
                   {previewMode === 'material'
-                    ? 'Layered Material & Finish Preview — upholstered and timber regions update live'
-                    : 'Studio Product Photograph'}
+                    ? 'Interactive Material & Finish Preview'
+                    : 'Product Photograph'}
                 </span>
                 <div className="inline-flex rounded border border-sand/60 bg-ivory-subtle p-0.5 text-xs">
                   <button
@@ -267,7 +275,7 @@ export default function ProductCustomizerPage() {
                         : 'text-charcoal-muted hover:text-charcoal'
                     }`}
                   >
-                    Live Material Preview
+                    Material Preview
                   </button>
                   <button
                     type="button"
@@ -278,7 +286,7 @@ export default function ProductCustomizerPage() {
                         : 'text-charcoal-muted hover:text-charcoal'
                     }`}
                   >
-                    Studio Photo
+                    Product Photo
                   </button>
                 </div>
               </div>
@@ -369,7 +377,7 @@ export default function ProductCustomizerPage() {
                 </div>
               )}
 
-              {/* Architectural Dimensions & Technical Spec */}
+              {/* Dimensions & Material Spec */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs">
                 <div className="p-3 bg-ivory-subtle rounded border border-sand/40">
                   <span className="text-[10px] uppercase tracking-wider text-taupe font-semibold block">
@@ -384,7 +392,7 @@ export default function ProductCustomizerPage() {
 
                 <div className="p-3 bg-ivory-subtle rounded border border-sand/40">
                   <span className="text-[10px] uppercase tracking-wider text-taupe font-semibold block">
-                    Primary Material
+                    Material
                   </span>
                   <span className="text-charcoal mt-0.5 block truncate">
                     {product.primaryMaterial || product.material || 'Solid Hardwood'}
@@ -393,56 +401,57 @@ export default function ProductCustomizerPage() {
 
                 <div className="p-3 bg-ivory-subtle rounded border border-sand/40 col-span-2 sm:col-span-1">
                   <span className="text-[10px] uppercase tracking-wider text-taupe font-semibold block">
-                    Design Origin
+                    Style
                   </span>
                   <span className="text-charcoal mt-0.5 block">
-                    {product.origin || 'Artisanal Studio'}
+                    {product.style || 'Minimalist'}
                   </span>
                 </div>
-              </div>
-
-              {/* 2D Architectural Studio Disclosure */}
-              <div className="p-3.5 bg-ivory-subtle/70 border border-sand/50 rounded flex items-start gap-2.5 text-[11px] text-charcoal-muted leading-relaxed">
-                <Info className="w-4 h-4 text-taupe shrink-0 mt-0.5" />
-                <p>
-                  <strong className="text-charcoal">2D Architectural Studio Preview:</strong> Swatches represent authentic physical material samples and finishes. Physical swatch rings and timber finish samples can be dispatched via our design consultation service prior to final fabrication.
-                </p>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Customization Controls & Dynamic Pricing Engine (5 Cols) */}
+          {/* Right Column: Customization Controls & Price Summary (5 Cols) */}
           <div className="lg:col-span-5 space-y-6">
-            {/* Material & Scale Selection Controls */}
+            {/* Material & Size Selection Controls */}
             <div className="card-architectural p-6 bg-white space-y-6 shadow-subtle">
               <div className="flex items-center justify-between border-b border-sand/40 pb-3">
                 <div className="flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-forest" />
                   <h3 className="font-serif text-xl font-semibold text-charcoal">
-                    Material &amp; Scale Options
+                    Customization Options
                   </h3>
                 </div>
+                {isDirty && (
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="text-xs font-medium text-forest hover:text-forest-dark underline underline-offset-2"
+                  >
+                    Reset
+                  </button>
+                )}
               </div>
 
-              {/* 1. Upholstery / Shade / Cushion Selection (Only if product has fabrics) */}
+              {/* 1. Fabric / Upholstery Selection (Only if product has fabrics) */}
               {fabrics.length > 0 && (
                 <div className="border-b border-sand/30 pb-6">
                   <SwatchSelector
                     title={
                       product.id === 'lamp-kanso-stone'
-                        ? '1. Lampshade Material & Colour'
+                        ? 'Choose Lampshade'
                         : product.id === 'bench-kyoto'
-                          ? '1. Seat Cushion & Cane Option'
+                          ? 'Choose Seat Cushion'
                           : product.id === 'wardrobe-koto'
-                            ? '1. Linen Door Panel Finish'
-                            : '1. Upholstery Textile'
+                            ? 'Choose Door Panel'
+                            : 'Choose Fabric & Colour'
                     }
                     subtitle={
                       product.id === 'lamp-kanso-stone'
-                        ? 'Select woven drum lampshade colour and textile'
+                        ? 'Select lampshade textile and colour'
                         : product.id === 'bench-kyoto'
-                          ? 'Keep bare woven cane or add a tailored seat cushion'
-                          : 'Select from tactile linen, bouclé, cotton, or velvet'
+                          ? 'Choose woven cane or cushioned seat'
+                          : 'Select your preferred upholstery fabric and colour'
                     }
                     options={fabrics}
                     selectedId={configuration.fabricId}
@@ -452,26 +461,20 @@ export default function ProductCustomizerPage() {
                 </div>
               )}
 
-              {/* 2. Timber / Stone / Metal Finish Selection (Only if product has finishes) */}
+              {/* 2. Wood / Surface Finish Selection (Only if product has finishes) */}
               {finishes.length > 0 && (
                 <div className="border-b border-sand/30 pb-6">
                   <SwatchSelector
                     title={
-                      (() => {
-                        const stepNum = fabrics.length > 0 ? 2 : 1;
-                        if (product.id === 'lamp-kanso-stone') return `${stepNum}. Travertine Stone Finish`;
-                        if (product.id === 'pendant-scandi-dome') return `${stepNum}. Dome Shade & Metal Finish`;
-                        if (product.id === 'mirror-arch-oslo') return `${stepNum}. Arch Frame Wood Finish`;
-                        return `${stepNum}. Timber Finish`;
-                      })()
-                    }
-                    subtitle={
                       product.id === 'lamp-kanso-stone'
-                        ? 'Natural honed Italian travertine base variants'
+                        ? 'Choose Stone Finish'
                         : product.id === 'pendant-scandi-dome'
-                          ? 'Powder-coated spun aluminum dome and hardwood finial'
-                          : 'Artisanal hand-rubbed organic oil and wax finishes'
+                          ? 'Choose Shade Finish'
+                          : product.id === 'mirror-arch-oslo'
+                            ? 'Choose Frame Finish'
+                            : 'Choose Finish'
                     }
+                    subtitle="Select wood tone or surface finish"
                     options={finishes}
                     selectedId={configuration.finishId}
                     onSelect={(id) => setConfiguration((prev) => ({ ...prev, finishId: id }))}
@@ -480,24 +483,19 @@ export default function ProductCustomizerPage() {
                 </div>
               )}
 
-              {/* 3. Seating Configuration (for eligible seating) or Architectural Size / Scale */}
+              {/* 3. Seating Configuration or Size (Only when product supports it) */}
               {sizes.length > 0 && (() => {
                 const isSeatingConfig =
                   product.category === 'Seating' &&
                   sizes.some((s) => /seater|sectional/i.test(s.name || s.id));
-                const stepNum = fabrics.length > 0 && finishes.length > 0 ? 3 : fabrics.length > 0 || finishes.length > 0 ? 2 : 1;
                 return (
                   <div>
                     <SwatchSelector
-                      title={
-                        isSeatingConfig
-                          ? `${stepNum}. Seating Configuration & Scale`
-                          : `${stepNum}. Architectural Proportion & Scale`
-                      }
+                      title={isSeatingConfig ? 'Choose Seating' : 'Choose Size'}
                       subtitle={
                         isSeatingConfig
-                          ? 'Choose seating capacity and proportional width for your space'
-                          : 'Proportions engineered for intimate nooks or grand residences'
+                          ? 'Select seating capacity and width'
+                          : 'Select dimensions for your space'
                       }
                       options={sizes}
                       selectedId={configuration.sizeId}

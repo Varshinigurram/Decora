@@ -29,13 +29,13 @@ export default function Navbar() {
   const primaryNavLinks = [
     { label: 'Home', path: '/', icon: Home, exact: true },
     { label: 'Inspiration', path: '/inspiration', icon: Compass },
-    { label: 'Furniture', path: '/catalog', icon: Layers },
+    { label: 'Shop', path: '/catalog', icon: Layers },
     { label: 'Design Boards', path: '/boards', icon: Layout },
+    { label: 'Room Planner', path: '/room-planner', icon: Layout },
   ];
 
   const mobileSecondaryLinks = [
     { label: 'Customize Furniture', path: '/customizer', icon: Sliders },
-    { label: 'Customize & Arrange', path: '/room-planner', icon: Layout },
     { label: 'Consultation', path: '/consultation', icon: MessageSquare },
   ];
 

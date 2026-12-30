@@ -298,14 +298,13 @@ export default function CatalogPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-sand/40 pb-6">
         <div className="space-y-1.5 max-w-2xl">
           <span className="text-xs uppercase tracking-widest text-taupe font-semibold">
-            Architectural Collection
+            Furniture Collection
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-semibold text-charcoal">
-            The Furniture Catalog
+            Shop Furniture
           </h1>
           <p className="text-sm text-charcoal-muted leading-relaxed font-normal">
-            Handcrafted minimalist and Japandi furniture built with solid oak, smoked walnut,
-            tactile bouclé, and natural Belgian linen. Transparently priced in Indian Rupees (₹).
+            Handcrafted minimalist furniture built with solid oak, smoked walnut, bouclé, and natural linen.
           </p>
         </div>
 

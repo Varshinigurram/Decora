@@ -364,7 +364,7 @@ export default function PriceBreakdownCard({
           disabled={!isValid}
         >
           <FolderPlus className="w-4 h-4" />
-          <span>Add to Design Board</span>
+          <span>Save to Design Board</span>
         </Button>
 
         <Button
@@ -376,12 +376,12 @@ export default function PriceBreakdownCard({
           {savedFeedback ? (
             <>
               <Check className="w-4 h-4 text-forest" />
-              <span>Configuration Saved!</span>
+              <span>Saved to Wishlist!</span>
             </>
           ) : (
             <>
               <Heart className={`w-4 h-4 ${inWishlist ? 'fill-current text-forest' : ''}`} />
-              <span>{inWishlist ? 'Update in Wishlist' : 'Save to Wishlist'}</span>
+              <span>{inWishlist ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
             </>
           )}
         </Button>

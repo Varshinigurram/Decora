@@ -234,15 +234,23 @@ export default function ProductDetailPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
-      {/* 1. Breadcrumb Navigation */}
-      <Breadcrumbs
-        items={[
-          { label: 'Home', path: '/' },
-          { label: 'Catalog', path: '/catalog' },
-          { label: product.category, path: `/catalog?category=${encodeURIComponent(product.category)}` },
-          { label: product.name },
-        ]}
-      />
+      {/* 1. Breadcrumb & Back to Products Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', path: '/' },
+            { label: 'Shop', path: '/catalog' },
+            { label: product.category, path: `/catalog?category=${encodeURIComponent(product.category)}` },
+            { label: product.name },
+          ]}
+        />
+        <Link
+          to="/catalog"
+          className="text-xs font-medium text-forest hover:text-forest-dark transition-colors"
+        >
+          &larr; Back to Products
+        </Link>
+      </div>
 
       {/* Offline Fallback Banner */}
       {isFallback && (
@@ -312,7 +320,7 @@ export default function ProductDetailPage() {
             <div className="flex items-baseline justify-between">
               <div>
                 <span className="text-[11px] uppercase tracking-wider text-charcoal-muted block">
-                  {product.customizable ? 'Starting Base Price' : 'Direct Studio Price'}
+                  {product.customizable ? 'Starting from' : 'Price'}
                 </span>
                 {product.activeOffer ? (
                   <div className="flex items-baseline gap-2.5 mt-0.5">
@@ -331,25 +339,13 @@ export default function ProductDetailPage() {
               </div>
 
               {product.inStock ? (
-                <div className="text-right">
-                  <Badge variant="forest" size="sm">
-                    In Stock
-                  </Badge>
-                  {product.stockCount && (
-                    <span className="block text-[10px] text-forest font-mono mt-1">
-                      Demo stock: {product.stockCount} units
-                    </span>
-                  )}
-                </div>
+                <Badge variant="forest" size="sm">
+                  In Stock
+                </Badge>
               ) : (
-                <div className="text-right">
-                  <Badge variant="warning" size="sm">
-                    Made to Order
-                  </Badge>
-                  <span className="block text-[10px] text-charcoal-muted mt-1">
-                    Demo crafting lead time: 3–4 weeks
-                  </span>
-                </div>
+                <Badge variant="warning" size="sm">
+                  Made to Order
+                </Badge>
               )}
             </div>
 
@@ -450,12 +446,12 @@ export default function ProductDetailPage() {
               <Link to={`/customizer/${product.id}`} className="block">
                 <Button variant="secondary" size="md" className="w-full flex items-center justify-center gap-2">
                   <Sliders className="w-4 h-4" />
-                  <span>Customize Materials & Finishes</span>
+                  <span>Customize</span>
                 </Button>
               </Link>
             ) : null}
 
-            {/* Add to Design Board Action */}
+            {/* Save to Design Board Action */}
             <Button
               variant="secondary"
               size="md"
@@ -463,7 +459,7 @@ export default function ProductDetailPage() {
               onClick={handleAddToBoardClick}
             >
               <FolderPlus className="w-4 h-4 text-forest" />
-              <span>Add to Design Board</span>
+              <span>Save to Design Board</span>
             </Button>
 
             <div className="grid grid-cols-2 gap-3">
@@ -494,21 +490,9 @@ export default function ProductDetailPage() {
               >
                 <Button variant="secondary" size="md" className="w-full flex items-center justify-center gap-1.5">
                   <Layout className="w-3.5 h-3.5 text-forest shrink-0" />
-                  <span>Customize &amp; Arrange</span>
+                  <span>Room Planner</span>
                 </Button>
               </Link>
-            </div>
-          </div>
-
-          {/* Studio Guarantees Banner */}
-          <div className="pt-4 grid grid-cols-2 gap-3 text-xs text-charcoal-muted border-t border-sand/40">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-forest shrink-0" />
-              <span>5-Year Frame Benchmark (Demonstration)</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-forest shrink-0" />
-              <span>14-Day Return Assurance (Planned)</span>
             </div>
           </div>
 
