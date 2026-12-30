@@ -128,16 +128,3 @@ Decora/
 - `/api/v1/admin` – Protected administrative operations (product CRUD, consultation status)
 
 ---
-
-## 📅 14-Day Development Schedule (Frontend-First)
-
-| Phase | Days | Focus & Milestones | Primary Deliverable |
-|---|---|---|---|
-| **Phase 0** | Day 1 | Planning, Requirements, User Stories, Risk Register | Approved Documentation in `/docs` |
-| **Phase 1** | Day 2 | Competitor Research & Gap Analysis | UX benchmarking & journey map |
-| **Phase 2** | Days 3–4 | UI/UX Design System & Asset Preparation | Design tokens & central image mapping |
-| **Phase 3** | Day 5 | React Foundation & Tailwind Scaffolding | Vite + React structure & base UI components |
-| **Phase 3** | Days 6–7 | Core Pages: Homepage, Catalog & Details | Responsive Home, Catalog, Filters & Specs |
-| **Phase 4** | Days 8–10 | Interactive Features: Inspiration, Customizer & Room Planner | Visual Customizer & React-managed SVG Planner |
-| **Phase 5** | Days 11–12 | Backend Integration: Express, Atlas & HTTP-Only Auth | `/api/v1` REST services & state synchronization |
-| **Phase 6** | Days 13–14 | Admin Portal, Testing & Final Academic Submission | Admin controls, cross-device polish & demo |
