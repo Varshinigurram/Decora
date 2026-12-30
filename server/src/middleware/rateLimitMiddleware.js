@@ -32,12 +32,12 @@ export const generalLimiter = rateLimit({
 /**
  * Dedicated Authentication Rate Limiter
  * Applied specifically to sensitive /auth/login and /auth/register endpoints.
- * Development: 100 attempts / 15m (allows thorough testing)
+ * Development/test: 100 attempts / 15m (allows thorough testing)
  * Production: 10 attempts / 15m (guards against brute-force credential stuffing)
  */
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: env.isDevelopment ? 100 : 10,
+  max: env.isDevelopment || env.NODE_ENV === 'test' ? 100 : 10,
   standardHeaders: true,
   legacyHeaders: false,
   handler: (req, res) => {
