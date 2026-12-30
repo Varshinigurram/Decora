@@ -40,9 +40,9 @@ export const PRODUCTS = [
       'Handcrafted low-slung accent armchair featuring sculpted timber joinery, mortise-and-tenon construction, and breathable natural linen. Baseline specification features a natural beech frame; customizable with solid White Oak, Smoked Walnut, or tactile Bouclé.',
     editorialNote:
       'Designed around Japanese wabi-sabi principles, balancing tactile lightness with profound structural grounding.',
-    image: '/assets/categories/cat-living.svg',
+    image: '/assets/products/chair-komorebi.jpg',
     gallery: [
-      '/assets/categories/cat-living.svg',
+      '/assets/products/chair-komorebi.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Best Seller',
@@ -103,9 +103,9 @@ export const PRODUCTS = [
       'Architectural 3-seater linear sofa characterized by a recessed solid oak plinth, deep feather-blend seats, and breathable Belgian flax linen upholstery.',
     editorialNote:
       'Low, grounded geometry engineered to maintain open architectural sightlines across large living rooms.',
-    image: '/assets/categories/cat-living.svg',
+    image: '/assets/products/sofa-sylvan.jpg',
     gallery: [
-      '/assets/categories/cat-living.svg',
+      '/assets/products/sofa-sylvan.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Customizable',
@@ -117,14 +117,17 @@ export const PRODUCTS = [
         { id: 'fab-velvet-olive', name: 'Olive Velvet', delta: 5500, colorHex: '#4A5340', texture: 'velvet' },
         { id: 'fab-linen-charcoal', name: 'Slate Linen', delta: 3000, colorHex: '#4A4C50', texture: 'linen' },
         { id: 'fab-boucle-warm', name: 'Oatmeal Bouclé', delta: 6500, colorHex: '#F0ECE1', texture: 'woven' },
+        { id: 'fab-cotton-sage', name: 'Sage Cotton Canvas', delta: 2000, colorHex: '#7A8B7B', texture: 'cotton' },
       ],
       finishes: [
         { id: 'fin-oak', name: 'Natural White Oak', delta: 0, colorHex: '#D8C8B5' },
         { id: 'fin-walnut', name: 'Smoked Walnut', delta: 4000, colorHex: '#5C4838' },
       ],
       sizes: [
+        { id: 'size-2seater', name: '2-Seater Loveseat (180 cm)', delta: -6000, scaleFactor: 0.82 },
         { id: 'size-3seater', name: '3-Seater (220 cm)', delta: 0, scaleFactor: 1.0 },
         { id: 'size-4seater', name: '4-Seater Extended (260 cm)', delta: 8500, scaleFactor: 1.18 },
+        { id: 'size-sectional', name: 'L-Shape Sectional (295 cm)', delta: 16000, scaleFactor: 1.35 },
       ],
     },
     specifications: {
@@ -164,14 +167,26 @@ export const PRODUCTS = [
       'Organic pebble-contoured solid walnut coffee table supported by three rounded pillar legs. Soft chamfered edges create a tactile sculptural centerpiece.',
     editorialNote:
       'Asymmetrical biophilic silhouette inspired by smoothed river stones in Kyoto zen gardens.',
-    image: '/assets/categories/cat-living.svg',
+    image: '/assets/products/table-kanso.svg',
     gallery: [
-      '/assets/categories/cat-living.svg',
+      '/assets/products/table-kanso.svg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Solid Wood',
     featured: true,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [],
+      finishes: [
+        { id: 'fin-walnut-oil', name: 'Natural Oiled Walnut (Standard)', delta: 0, colorHex: '#6B543D' },
+        { id: 'fin-walnut-matte', name: 'Matte Satin Walnut', delta: 1500, colorHex: '#523F2E' },
+        { id: 'fin-oak-smoked', name: 'Smoked European Oak', delta: -1000, colorHex: '#9C8265' },
+      ],
+      sizes: [
+        { id: 'size-std', name: 'Standard Pebble (120 × 85 cm)', delta: 0, scaleFactor: 1.0 },
+        { id: 'size-grand', name: 'Grand Pebble (140 × 95 cm)', delta: 4500, scaleFactor: 1.15 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Solid American Black Walnut (Kiln-Dried Grade A)',
       joinery: 'Deep Blind Dowel Leg Joinery',
@@ -209,9 +224,9 @@ export const PRODUCTS = [
       'Minimalist trestle dining table with rounded rectangular top and gently splayed cylindrical legs. Comfortably accommodates 6 to 8 diners.',
     editorialNote:
       'Balanced proportions emphasizing continuous wood grain across the entire dining surface.',
-    image: '/assets/categories/cat-dining.svg',
+    image: '/assets/products/table-asahi.jpg',
     gallery: [
-      '/assets/categories/cat-dining.svg',
+      '/assets/products/table-asahi.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Made to Order',
@@ -266,9 +281,9 @@ export const PRODUCTS = [
       'Low-slung architectural platform bed featuring a padded headboard upholstered in natural raw linen resting upon a recessed solid oak plinth.',
     editorialNote:
       'Designed to evoke restful serenity with acoustic dampening fabric and integrated slatted support.',
-    image: '/assets/categories/cat-bedroom.svg',
+    image: '/assets/products/bed-linen-sanctuary.svg',
     gallery: [
-      '/assets/categories/cat-bedroom.svg',
+      '/assets/products/bed-linen-sanctuary.svg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Popular',
@@ -326,14 +341,26 @@ export const PRODUCTS = [
       'Architectural low credenza featuring continuous vertical slatted tambour doors that slide smoothly around curved corners. Cable-ready with acoustic passthrough.',
     editorialNote:
       'Tambour craftsmanship allows infrared remote signals while concealing modern home electronics.',
-    image: '/assets/categories/cat-office.svg',
+    image: '/assets/products/credenza-nara.svg',
     gallery: [
-      '/assets/categories/cat-office.svg',
+      '/assets/products/credenza-nara.svg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Crafted Joinery',
     featured: true,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [],
+      finishes: [
+        { id: 'fin-oak', name: 'Natural White Oak (Standard)', delta: 0, colorHex: '#D8C8B5' },
+        { id: 'fin-walnut', name: 'Smoked American Walnut', delta: 4500, colorHex: '#5C4838' },
+        { id: 'fin-ash', name: 'Ebonized Black Ash', delta: 5000, colorHex: '#292824' },
+      ],
+      sizes: [
+        { id: 'size-180', name: 'Standard Media (180 cm width)', delta: 0, scaleFactor: 1.0 },
+        { id: 'size-210', name: 'Wide Gallery (210 cm width)', delta: 6500, scaleFactor: 1.17 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Solid European White Oak & Oak Veneer Panels',
       joinery: 'Dovetail Drawers & Precision Ball-Bearing Tambour Tracks',
@@ -371,9 +398,9 @@ export const PRODUCTS = [
       'Sculptural curved steam-bent oak backrest paired with a hand-woven natural paper cord seat. Lightweight, ergonomic, and timelessly Scandinavian.',
     editorialNote:
       'Each seat requires 120 metres of continuous 3-ply natural paper cord hand-woven over 4 hours.',
-    image: '/assets/categories/cat-dining.svg',
+    image: '/assets/products/chair-nordic-dining.jpg',
     gallery: [
-      '/assets/categories/cat-dining.svg',
+      '/assets/products/chair-nordic-dining.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Hand-Woven',
@@ -426,9 +453,9 @@ export const PRODUCTS = [
       'Refined studio workstation crafted with solid walnut waterfall edges, two discreet soft-close drawers, and integrated brass cable grommets.',
     editorialNote:
       'Proportioned for intentional creative work, offering tactile warmth and distraction-free organization.',
-    image: '/assets/categories/cat-office.svg',
+    image: '/assets/products/desk-atelier.jpg',
     gallery: [
-      '/assets/categories/cat-office.svg',
+      '/assets/products/desk-atelier.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Studio Edition',
@@ -482,14 +509,24 @@ export const PRODUCTS = [
       'Wall-mountable architectural bedside drawer creating an airy floating silhouette. Concealed under-mount slide with integrated acoustic felt lining.',
     editorialNote:
       'Frees bedroom floor space to amplify the serene open feel of minimalist platform beds.',
-    image: '/assets/categories/cat-bedroom.svg',
+    image: '/assets/products/nightstand-aura.jpg',
     gallery: [
-      '/assets/categories/cat-bedroom.svg',
+      '/assets/products/nightstand-aura.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Crafted Joinery',
     featured: false,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [],
+      finishes: [
+        { id: 'fin-oak', name: 'Natural White Oak (Standard)', delta: 0, colorHex: '#D8C8B5' },
+        { id: 'fin-walnut', name: 'Smoked Walnut', delta: 1800, colorHex: '#6B543D' },
+      ],
+      sizes: [
+        { id: 'size-std', name: 'Single Drawer (50 × 38 cm)', delta: 0, scaleFactor: 1.0 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Solid European White Oak (Kiln-Dried Hardwood)',
       joinery: 'Mitred Corner Joints with Internal Splines',
@@ -527,9 +564,9 @@ export const PRODUCTS = [
       'Floor-to-ceiling proportions framed in solid oak with breathable semi-sheer Belgian linen door inserts. Includes modular hanging rails and solid oak shelving.',
     editorialNote:
       'Replaces sterile closet doors with warm tactile textile screening that softens bedroom acoustics.',
-    image: '/assets/categories/cat-bedroom.svg',
+    image: '/assets/products/wardrobe-koto.jpg',
     gallery: [
-      '/assets/categories/cat-bedroom.svg',
+      '/assets/products/wardrobe-koto.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Made to Order',
@@ -586,14 +623,29 @@ export const PRODUCTS = [
       'Versatile low bench featuring an airy woven hexagonal rattan cane seat set into a sculpted solid oak frame with curved cylindrical legs.',
     editorialNote:
       'Ideal for dining table banquette seating, entryways, or placed at the foot of platform beds.',
-    image: '/assets/categories/cat-dining.svg',
+    image: '/assets/products/bench-kyoto.jpg',
     gallery: [
-      '/assets/categories/cat-dining.svg',
+      '/assets/products/bench-kyoto.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Crafted Joinery',
     featured: false,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [
+        { id: 'fab-cane-bare', name: 'Natural Woven Rattan Cane (No Cushion)', delta: 0, colorHex: '#D9C39E', texture: 'woven' },
+        { id: 'fab-linen-pad', name: 'With Natural Linen Seat Pad', delta: 2200, colorHex: '#EAE5DB', texture: 'linen' },
+        { id: 'fab-sage-pad', name: 'With Sage Cotton Seat Pad', delta: 2500, colorHex: '#7A8B7B', texture: 'cotton' },
+      ],
+      finishes: [
+        { id: 'fin-oak', name: 'Natural White Oak (Standard)', delta: 0, colorHex: '#D8C8B5' },
+        { id: 'fin-walnut', name: 'Smoked Walnut', delta: 2500, colorHex: '#6B543D' },
+      ],
+      sizes: [
+        { id: 'size-2seater', name: '2-Seater Bench (140 cm)', delta: 0, scaleFactor: 1.0 },
+        { id: 'size-3seater', name: '3-Seater Dining Bench (175 cm)', delta: 3500, scaleFactor: 1.25 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Solid European White Oak & Natural Hexagonal Cane Weave',
       joinery: 'Double Through-Tenons with Exposed Oak Wedges',
@@ -631,14 +683,25 @@ export const PRODUCTS = [
       'Open architectural shelving unit pairing rhythmic vertical oak dividers with sand-coated steel structural uprights. Ideal for books, ceramics, and architectural artifacts.',
     editorialNote:
       'Staggered shelf compartments create dynamic geometric display volumes without visual bulk.',
-    image: '/assets/categories/cat-office.svg',
+    image: '/assets/products/bookshelf-linear.jpg',
     gallery: [
-      '/assets/categories/cat-office.svg',
+      '/assets/products/bookshelf-linear.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Architectural',
     featured: false,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [],
+      finishes: [
+        { id: 'fin-oak-black', name: 'White Oak & Matte Black Steel (Standard)', delta: 0, colorHex: '#D8C8B5' },
+        { id: 'fin-walnut-black', name: 'Smoked Walnut & Matte Black Steel', delta: 4000, colorHex: '#6B543D' },
+      ],
+      sizes: [
+        { id: 'size-5tier', name: '5-Tier Column (100 × 200 cm)', delta: 0, scaleFactor: 1.0 },
+        { id: 'size-6tier', name: '6-Tier Tall (100 × 235 cm)', delta: 5000, scaleFactor: 1.0 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Solid European White Oak & Powder-Coated Carbon Steel',
       joinery: 'Precision Threaded Steel Rods with Concealed Hex Tensioners',
@@ -676,14 +739,28 @@ export const PRODUCTS = [
       'Cylindrical base carved from solid unpolished Italian travertine stone, paired with a tapered linen drum shade and solid brass turn switch.',
     editorialNote:
       'Natural porous travertine crevices guarantee that every lamp is completely unique in texture and tone.',
-    image: '/assets/categories/cat-living.svg',
+    image: '/assets/products/lamp-kanso-stone.jpg',
     gallery: [
-      '/assets/categories/cat-living.svg',
+      '/assets/products/lamp-kanso-stone.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Natural Stone',
     featured: false,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [
+        { id: 'fab-shade-linen', name: 'Warm Off-White Linen Shade (Standard)', delta: 0, colorHex: '#F2ECE1', texture: 'linen' },
+        { id: 'fab-shade-sand', name: 'Natural Sand Linen Shade', delta: 800, colorHex: '#DFD3C0', texture: 'linen' },
+        { id: 'fab-shade-charcoal', name: 'Charcoal Woven Shade', delta: 1000, colorHex: '#4A4C50', texture: 'woven' },
+      ],
+      finishes: [
+        { id: 'fin-travertine-raw', name: 'Honed Cream Travertine (Standard)', delta: 0, colorHex: '#DFD4C3' },
+        { id: 'fin-travertine-silver', name: 'Silver Vein Travertine', delta: 1800, colorHex: '#BEB8AE' },
+      ],
+      sizes: [
+        { id: 'size-std', name: 'Standard Table (32 × 48 cm)', delta: 0, scaleFactor: 1.0 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Solid Natural Travertine Stone & Linen Shade',
       joinery: 'Solid Brass Turned Fittings & Woven Twisted Silk Cord',
@@ -721,14 +798,27 @@ export const PRODUCTS = [
       'Generous hemispherical pendant lamp in matte sand-lacquered aluminum crowned with a turned solid oak finial. Casts warm, glare-free downward illumination.',
     editorialNote:
       'Designed specifically to anchor dining tables with comfortable ambient dining illumination.',
-    image: '/assets/categories/cat-dining.svg',
+    image: '/assets/products/pendant-scandi-dome.svg',
     gallery: [
-      '/assets/categories/cat-dining.svg',
+      '/assets/products/pendant-scandi-dome.svg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Popular',
     featured: false,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [],
+      finishes: [
+        { id: 'fin-metal-sand', name: 'Matte Sand Aluminum & Oak (Standard)', delta: 0, colorHex: '#D8C8B5' },
+        { id: 'fin-metal-white', name: 'Chalk White Aluminum & Oak', delta: 0, colorHex: '#F3F0EA' },
+        { id: 'fin-metal-forest', name: 'Matte Forest Green & Walnut', delta: 1200, colorHex: '#35483D' },
+        { id: 'fin-metal-charcoal', name: 'Matte Charcoal & Walnut', delta: 1200, colorHex: '#292824' },
+      ],
+      sizes: [
+        { id: 'size-45', name: 'Standard 45 cm Diameter', delta: 0, scaleFactor: 1.0 },
+        { id: 'size-60', name: 'Grand 60 cm Diameter', delta: 3500, scaleFactor: 1.25 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Heavy-Gauge Spun Aluminum & Turned White Oak',
       joinery: 'Solid Brass Strain Relief & 2-Metre Braided Fabric Cable',
@@ -766,9 +856,9 @@ export const PRODUCTS = [
       'Enveloping barrel armchair featuring continuous curved back cushioning upholstered in moss green velvet, resting upon tapered walnut legs with brass feet.',
     editorialNote:
       'A warm nod to Italian mid-century modernism, offering tactile indulgence and posture support.',
-    image: '/assets/categories/cat-living.svg',
+    image: '/assets/products/lounge-florence.jpg',
     gallery: [
-      '/assets/categories/cat-living.svg',
+      '/assets/products/lounge-florence.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Crafted Joinery',
@@ -825,14 +915,25 @@ export const PRODUCTS = [
       'Full-length gently arched standing mirror framed in seamless steam-bent solid white oak. Designed to lean gracefully against walls or mount securely.',
     editorialNote:
       'Reflects natural light deeply into bedroom corners while adding vertical architectural height.',
-    image: '/assets/categories/cat-bedroom.svg',
+    image: '/assets/products/mirror-arch-oslo.jpg',
     gallery: [
-      '/assets/categories/cat-bedroom.svg',
+      '/assets/products/mirror-arch-oslo.jpg',
     ],
     fallback: '/assets/placeholders/placeholder-product.svg',
     tag: 'Solid Wood',
     featured: false,
-    customizable: false,
+    customizable: true,
+    customizationOptions: {
+      fabrics: [],
+      finishes: [
+        { id: 'fin-oak', name: 'Natural White Oak Frame (Standard)', delta: 0, colorHex: '#D8C8B5' },
+        { id: 'fin-walnut', name: 'Smoked Walnut Frame', delta: 2500, colorHex: '#6B543D' },
+        { id: 'fin-ash', name: 'Ebonized Black Ash Frame', delta: 2800, colorHex: '#292824' },
+      ],
+      sizes: [
+        { id: 'size-std', name: 'Full-Length Leaner (80 × 185 cm)', delta: 0, scaleFactor: 1.0 },
+      ],
+    },
     specifications: {
       frameMaterial: 'Solid European White Oak Frame & Birch Plywood Backing',
       joinery: 'Steam-Bent Oak Arch with Concealed Splined Miter Joints',

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Heart,
+  ShoppingBag,
+  Package,
   Compass,
   Sliders,
   Layout,
@@ -14,12 +16,14 @@ import {
 } from 'lucide-react';
 import Button from '../common/Button';
 import { useWishlist } from '../../context/WishlistContext';
+import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
   const { wishlistCount } = useWishlist();
+  const { cartCount } = useCart();
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
 
   const primaryNavLinks = [
@@ -96,6 +100,24 @@ export default function Navbar() {
             )}
           </Link>
 
+          <Link
+            to="/cart"
+            className={`p-2 rounded-full transition-colors relative ${
+              isLinkActive('/cart', true)
+                ? 'text-forest bg-ivory-subtle'
+                : 'text-charcoal-muted hover:text-charcoal hover:bg-ivory-subtle'
+            }`}
+            title="Shopping Cart"
+            aria-label={`Cart (${cartCount} items)`}
+          >
+            <ShoppingBag className={`w-5 h-5 ${cartCount > 0 ? 'text-forest' : ''}`} />
+            {cartCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-forest text-ivory text-[10px] font-mono font-medium rounded-full flex items-center justify-center shadow-sm">
+                {cartCount}
+              </span>
+            )}
+          </Link>
+
           {isAuthenticated ? (
             <div className="flex items-center gap-2 pl-2 border-l border-sand/40">
               {isAdmin && (
@@ -106,6 +128,16 @@ export default function Navbar() {
                   Admin
                 </Link>
               )}
+              <Link
+                to="/orders"
+                className={`text-xs font-medium px-2 py-1 rounded transition-colors ${
+                  isLinkActive('/orders', false)
+                    ? 'text-forest bg-ivory-subtle font-semibold'
+                    : 'text-charcoal-muted hover:text-charcoal'
+                }`}
+              >
+                My Orders
+              </Link>
               <span
                 className="text-xs text-charcoal font-medium"
                 title={user?.email}
@@ -150,6 +182,18 @@ export default function Navbar() {
             {wishlistCount > 0 && (
               <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-0.5 bg-forest text-ivory text-[9px] font-mono font-medium rounded-full flex items-center justify-center">
                 {wishlistCount}
+              </span>
+            )}
+          </Link>
+          <Link
+            to="/cart"
+            className="p-2 text-charcoal-muted hover:text-charcoal hover:bg-ivory-subtle rounded-full relative"
+            aria-label={`Cart (${cartCount} items)`}
+          >
+            <ShoppingBag className={`w-5 h-5 ${cartCount > 0 ? 'text-forest' : ''}`} />
+            {cartCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-0.5 bg-forest text-ivory text-[9px] font-mono font-medium rounded-full flex items-center justify-center">
+                {cartCount}
               </span>
             )}
           </Link>
@@ -203,6 +247,31 @@ export default function Navbar() {
                 </span>
               )}
             </Link>
+            <Link
+              to="/cart"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="text-base py-2.5 px-3 rounded flex items-center justify-between text-charcoal hover:bg-ivory-subtle"
+            >
+              <span className="flex items-center gap-3">
+                <ShoppingBag className="w-5 h-5 text-taupe" />
+                Shopping Cart
+              </span>
+              {cartCount > 0 && (
+                <span className="text-xs font-mono px-2 py-0.5 bg-forest text-ivory rounded-full">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+            {isAuthenticated && (
+              <Link
+                to="/orders"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="text-base py-2.5 px-3 rounded flex items-center gap-3 text-charcoal hover:bg-ivory-subtle"
+              >
+                <Package className="w-5 h-5 text-taupe" />
+                My Orders
+              </Link>
+            )}
 
             <div className="pt-2 mt-2 border-t border-sand/30 space-y-1">
               {mobileSecondaryLinks.map((link) => {

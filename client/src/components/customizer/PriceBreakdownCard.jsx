@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, RotateCcw, Check, Sparkles, Compass, AlertCircle, FolderPlus } from 'lucide-react';
+import { Heart, RotateCcw, Check, Sparkles, Compass, AlertCircle, FolderPlus, ShoppingBag } from 'lucide-react';
 import PriceDisplay from '../common/PriceDisplay';
 import Button from '../common/Button';
 import AddToBoardModal from '../designBoards/AddToBoardModal';
 import { useWishlist } from '../../context/WishlistContext';
+import { useCart } from '../../context/CartContext';
 import { useAuthGate } from '../../context/AuthGateContext';
+import { useToast } from '../../context/ToastContext';
 import { formatINR } from '../../utils/formatters';
 import { calculateConfiguredPrice } from '../../utils/pricingEngine';
 
@@ -17,8 +19,13 @@ export default function PriceBreakdownCard({
 }) {
   const navigate = useNavigate();
   const { isInWishlist, toggleWishlist, addToWishlist } = useWishlist();
+  const { addToCart } = useCart();
   const { requireAuth } = useAuthGate();
+  const { showToast } = useToast();
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [cartFeedback, setCartFeedback] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [cartError, setCartError] = useState('');
 
   const inWishlist = product ? isInWishlist(product.id) : false;
 
@@ -253,10 +260,106 @@ export default function PriceBreakdownCard({
 
       {/* CTAs */}
       <div className="space-y-2.5 pt-1">
+        {cartError && (
+          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">{cartError}</p>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <Button
+            variant="primary"
+            size="md"
+            className="w-full flex items-center justify-center gap-2 shadow-subtle"
+            disabled={!isValid || !product?.inStock || isAddingToCart}
+            onClick={async () => {
+              if (!product || isAddingToCart) return;
+              const allowed = requireAuth({
+                title: 'Sign In to Add to Cart',
+                description: 'Sign in or create an account to add your configured furniture to the shopping cart.',
+              });
+              if (!allowed) return;
+              setCartError('');
+              setIsAddingToCart(true);
+              try {
+                await addToCart({
+                  productId: product.id,
+                  quantity: 1,
+                  configuration: {
+                    fabricId: selectedFabric?.id || null,
+                    finishId: selectedFinish?.id || null,
+                    sizeId: selectedSize?.id || null,
+                  },
+                });
+                setCartFeedback(true);
+                showToast({ type: 'success', message: `${product.name} added to your cart.` });
+                setTimeout(() => setCartFeedback(false), 2500);
+              } catch (err) {
+                const msg = err.response?.data?.message || 'Unable to add item to cart.';
+                setCartError(msg);
+                showToast({ type: 'error', message: msg });
+              } finally {
+                setIsAddingToCart(false);
+              }
+            }}
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>
+              {!product?.inStock
+                ? 'Out of Stock'
+                : isAddingToCart
+                ? 'Adding...'
+                : cartFeedback
+                ? 'Added!'
+                : 'Add to Cart'}
+            </span>
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="md"
+            className="w-full flex items-center justify-center gap-2"
+            disabled={!isValid || !product?.inStock}
+            onClick={() => {
+              if (!product) return;
+              requireAuth(
+                {
+                  title: 'Sign In to Checkout',
+                  description: 'Sign in or create an account to purchase this configured piece.',
+                },
+                () => {
+                  navigate('/checkout', {
+                    state: {
+                      buyNowItem: {
+                        productId: product.id,
+                        productSlug: product.slug || product.id,
+                        name: product.name,
+                        image: product.image,
+                        quantity: 1,
+                        unitPrice: totalPrice,
+                        configuration: {
+                          fabricId: selectedFabric?.id || null,
+                          finishId: selectedFinish?.id || null,
+                          sizeId: selectedSize?.id || null,
+                        },
+                        selectedOptions: {
+                          fabric: selectedFabric || null,
+                          finish: selectedFinish || null,
+                          size: selectedSize || null,
+                        },
+                      },
+                    },
+                  });
+                }
+              );
+            }}
+          >
+            <span>Buy Now</span>
+          </Button>
+        </div>
+
         <Button
-          variant="primary"
+          variant="secondary"
           size="md"
-          className="w-full flex items-center justify-center gap-2 shadow-subtle"
+          className="w-full flex items-center justify-center gap-2"
           onClick={handleOpenAddToBoard}
           disabled={!isValid}
         >

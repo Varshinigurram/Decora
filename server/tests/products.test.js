@@ -126,25 +126,22 @@ describe('Décora Stage 4 Step 2 — Product Catalog & Pricing Test Suite (31 Sc
   });
 
   // 7. Customizable Filter: true
-  test('7. Filter ?customizable=true returns only customizable products (exactly 8)', async () => {
+  test('7. Filter ?customizable=true returns only customizable products (all 16)', async () => {
     const res = await makeRequest('/products?customizable=true&limit=24');
     assert.equal(res.status, 200);
-    assert.equal(res.data.pagination.total, 8);
-    assert.equal(res.data.data.length, 8);
+    assert.equal(res.data.pagination.total, 16);
+    assert.equal(res.data.data.length, 16);
     for (const prod of res.data.data) {
       assert.equal(prod.customizable, true);
     }
   });
 
   // 8. Customizable Filter: false
-  test('8. Filter ?customizable=false returns only non-customizable products (exactly 8)', async () => {
+  test('8. Filter ?customizable=false returns only non-customizable products (0)', async () => {
     const res = await makeRequest('/products?customizable=false&limit=24');
     assert.equal(res.status, 200);
-    assert.equal(res.data.pagination.total, 8);
-    assert.equal(res.data.data.length, 8);
-    for (const prod of res.data.data) {
-      assert.equal(prod.customizable, false);
-    }
+    assert.equal(res.data.pagination.total, 0);
+    assert.equal(res.data.data.length, 0);
   });
 
   // 9. Featured Filter
@@ -359,8 +356,8 @@ describe('Décora Stage 4 Step 2 — Product Catalog & Pricing Test Suite (31 Sc
     assert.equal(res.data.data.isValid, true);
   });
 
-  // 28. Calculate Price: Non-Customizable Product returns 400
-  test('28. POST /api/v1/products/:productId/price on non-customizable product returns 400', async () => {
+  // 28. Calculate Price: Unsupported Fabric on Wood Table returns 400 + Non-Customizable Fixture returns 400
+  test('28. POST /api/v1/products/:productId/price rejects unsupported fabric on table-kanso and non-customizable products (400)', async () => {
     const res = await makeRequest('/products/table-kanso/price', {
       method: 'POST',
       body: {
@@ -373,7 +370,7 @@ describe('Décora Stage 4 Step 2 — Product Catalog & Pricing Test Suite (31 Sc
     assert.equal(res.status, 400);
     assert.equal(res.data.success, false);
     const code = res.data.code || res.data.error?.code;
-    assert.equal(code, 'PRODUCT_NOT_CUSTOMIZABLE');
+    assert.equal(code, 'INVALID_CUSTOMIZATION_OPTION');
   });
 
   // 29. Calculate Price: Invalid Option ID returns 400

@@ -121,4 +121,104 @@ export const adminService = {
     await product.save();
     return serializeProduct(product);
   },
+
+  async _findProductByIdOrObjectId(productIdOrId) {
+    const filter = mongoose.Types.ObjectId.isValid(productIdOrId)
+      ? { $or: [{ productId: productIdOrId }, { _id: productIdOrId }] }
+      : { productId: productIdOrId };
+
+    const product = await Product.findOne(filter);
+    if (!product) {
+      throw AppError.notFound(`Product '${productIdOrId}' not found.`, 'PRODUCT_NOT_FOUND');
+    }
+    return product;
+  },
+
+  async uploadProductImage(productIdOrId, file, { setAsPrimary = false } = {}) {
+    if (!file) {
+      throw AppError.badRequest('Please select a JPG, JPEG, PNG, or WEBP image file.', [], 'MISSING_IMAGE');
+    }
+
+    const product = await this._findProductByIdOrObjectId(productIdOrId);
+    const saved = await storageService.saveProductImage(file);
+    const mediaUrl = `/api/v1/products/media/${saved.storageKey}`;
+
+    const existingGallery = Array.isArray(product.gallery) ? [...product.gallery] : [];
+    if (product.image && !existingGallery.includes(product.image)) {
+      existingGallery.unshift(product.image);
+    }
+
+    const makePrimary = setAsPrimary === true || setAsPrimary === 'true';
+    if (makePrimary || !product.image) {
+      product.image = mediaUrl;
+      product.gallery = [mediaUrl, ...existingGallery.filter((url) => url !== mediaUrl)];
+    } else {
+      product.gallery = [...existingGallery.filter((url) => url !== mediaUrl), mediaUrl];
+    }
+
+    await product.save();
+    return serializeProduct(product);
+  },
+
+  async setPrimaryProductImage(productIdOrId, imageUrl) {
+    if (!imageUrl || typeof imageUrl !== 'string') {
+      throw AppError.badRequest('A valid image URL is required.', [], 'INVALID_IMAGE_URL');
+    }
+
+    const product = await this._findProductByIdOrObjectId(productIdOrId);
+    const existingGallery = Array.isArray(product.gallery) ? [...product.gallery] : [];
+    const isKnown = product.image === imageUrl || existingGallery.includes(imageUrl);
+
+    if (!isKnown) {
+      throw AppError.badRequest('Selected image does not belong to this product.', [], 'IMAGE_NOT_IN_GALLERY');
+    }
+
+    product.image = imageUrl;
+    product.gallery = [imageUrl, ...existingGallery.filter((url) => url !== imageUrl)];
+
+    await product.save();
+    return serializeProduct(product);
+  },
+
+  async removeProductImage(productIdOrId, imageUrl) {
+    if (!imageUrl || typeof imageUrl !== 'string') {
+      throw AppError.badRequest('A valid image URL is required.', [], 'INVALID_IMAGE_URL');
+    }
+
+    const product = await this._findProductByIdOrObjectId(productIdOrId);
+    const existingGallery = Array.isArray(product.gallery) ? [...product.gallery] : [];
+
+    if (product.image !== imageUrl && !existingGallery.includes(imageUrl)) {
+      throw AppError.notFound('Image not found on this product.', 'IMAGE_NOT_FOUND');
+    }
+
+    const nextGallery = existingGallery.filter((url) => url !== imageUrl);
+    if (nextGallery.length === 0 && product.image === imageUrl) {
+      throw AppError.badRequest(
+        'Cannot remove the only remaining product image. Upload or set another image first.',
+        [],
+        'LAST_IMAGE_PROTECTED'
+      );
+    }
+
+    product.gallery = nextGallery;
+    if (product.image === imageUrl) {
+      product.image = nextGallery[0] || product.fallback || '/assets/placeholders/placeholder-product.svg';
+    }
+
+    await product.save();
+
+    // Safely delete uploaded media file only if no product still references it
+    const storageKey = storageService.extractProductStorageKey(imageUrl);
+    if (storageKey) {
+      const remainingRefs = await Product.countDocuments({
+        $or: [{ image: imageUrl }, { gallery: imageUrl }],
+      });
+      if (remainingRefs === 0) {
+        await storageService.deleteProductImage(storageKey);
+      }
+    }
+
+    return serializeProduct(product);
+  },
 };

@@ -11,6 +11,11 @@ import ProductDetailPage from '../pages/ProductDetailPage';
 import CustomizerPage from '../pages/CustomizerPage';
 import ProductCustomizerPage from '../pages/ProductCustomizerPage';
 import WishlistPage from '../pages/WishlistPage';
+import CartPage from '../pages/CartPage';
+import CheckoutPage from '../pages/CheckoutPage';
+import OrderConfirmationPage from '../pages/OrderConfirmationPage';
+import MyOrdersPage from '../pages/MyOrdersPage';
+import OrderDetailPage from '../pages/OrderDetailPage';
 import DesignBoardsPage from '../pages/DesignBoardsPage';
 import DesignBoardDetailPage from '../pages/DesignBoardDetailPage';
 import RoomPlannerPage from '../pages/RoomPlannerPage';
@@ -42,6 +47,46 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute authMessage="Sign in or create an account to view and manage your saved wishlist.">
               <WishlistPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/cart"
+          element={
+            <ProtectedRoute authMessage="Sign in or create an account to view your shopping cart.">
+              <CartPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute authMessage="Sign in or create an account to complete your furniture order.">
+              <CheckoutPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/confirmation/:id"
+          element={
+            <ProtectedRoute authMessage="Sign in to view your order confirmation.">
+              <OrderConfirmationPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute authMessage="Sign in to view your order history.">
+              <MyOrdersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:id"
+          element={
+            <ProtectedRoute authMessage="Sign in to view your order details.">
+              <OrderDetailPage />
             </ProtectedRoute>
           }
         />

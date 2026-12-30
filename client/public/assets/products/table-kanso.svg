@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F3ED"/>
+      <stop offset="100%" stop-color="#E9E2D5"/>
+    </linearGradient>
+    <linearGradient id="walnutTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5C4433"/>
+      <stop offset="50%" stop-color="#70533E"/>
+      <stop offset="100%" stop-color="#4A3628"/>
+    </linearGradient>
+    <linearGradient id="walnutEdge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3F2D20"/>
+      <stop offset="100%" stop-color="#291D14"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <ellipse cx="600" cy="1080" rx="430" ry="70" fill="#D8C8B5" opacity="0.45"/>
+  <!-- Soft woven rug -->
+  <ellipse cx="600" cy="1060" rx="460" ry="95" fill="#EDE7DC" stroke="#D8C8B5" stroke-width="2"/>
+  <!-- Sculptural Walnut Pedestal Legs -->
+  <path d="M350,825 C340,910 355,990 385,1035 L465,1035 C475,980 470,890 455,825 Z" fill="url(#walnutEdge)"/>
+  <path d="M745,825 C730,890 725,980 735,1035 L815,1035 C845,990 860,910 850,825 Z" fill="url(#walnutEdge)"/>
+  <ellipse cx="600" cy="835" rx="340" ry="85" fill="url(#walnutEdge)"/>
+  <!-- Organic Pebble Tabletop -->
+  <path d="M240,795 C235,720 390,675 615,675 C830,675 965,725 960,795 C955,865 810,900 595,900 C370,900 245,865 240,795 Z" fill="url(#walnutTop)"/>
+  <!-- Subtle ceramic bowl -->
+  <path d="M510,750 C510,785 690,785 690,750 L675,730 L525,730 Z" fill="#F6F3ED" stroke="#D8C8B5" stroke-width="2"/>
+  <ellipse cx="600" cy="730" rx="75" ry="14" fill="#EFEAE0"/>
+</svg>

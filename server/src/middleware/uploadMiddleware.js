@@ -1,6 +1,10 @@
 import multer from 'multer';
 import { AppError } from '../utils/apiError.js';
-import { MAX_CONSULTATION_IMAGE_BYTES, MAX_OFFER_IMAGE_BYTES } from '../services/storageService.js';
+import {
+  MAX_CONSULTATION_IMAGE_BYTES,
+  MAX_OFFER_IMAGE_BYTES,
+  MAX_PRODUCT_IMAGE_BYTES,
+} from '../services/storageService.js';
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
 
@@ -69,4 +73,9 @@ export const uploadConsultationImage = createSingleImageUploadMiddleware(
 export const uploadOfferImage = createSingleImageUploadMiddleware(
   MAX_OFFER_IMAGE_BYTES,
   'promotional banner image'
+);
+
+export const uploadProductImage = createSingleImageUploadMiddleware(
+  MAX_PRODUCT_IMAGE_BYTES,
+  'product image'
 );

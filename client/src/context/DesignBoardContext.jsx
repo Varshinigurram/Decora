@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
 import { designBoardService } from '../services/designBoardService';
 import { PRODUCTS } from '../data/products';
 import { calculateConfiguredPrice } from '../utils/pricingEngine';
@@ -8,6 +9,7 @@ const DesignBoardContext = createContext(null);
 
 export function DesignBoardProvider({ children }) {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { showToast } = useToast();
   const [boards, setBoards] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -52,9 +54,11 @@ export function DesignBoardProvider({ children }) {
     try {
       const created = await designBoardService.createBoard(boardData);
       setBoards((prev) => [created, ...prev]);
+      showToast({ type: 'success', message: `Design board "${created.name}" created.` });
       return created;
     } catch (err) {
       console.error('Failed to create board:', err);
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to create design board.' });
       throw err;
     }
   };
@@ -64,9 +68,11 @@ export function DesignBoardProvider({ children }) {
     try {
       const updated = await designBoardService.updateBoard(boardId, updates);
       setBoards((prev) => prev.map((b) => (b.id === boardId || b._id === boardId ? updated : b)));
+      showToast({ type: 'success', message: 'Design board updated.' });
       return updated;
     } catch (err) {
       console.error('Failed to update board:', err);
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to update design board.' });
       throw err;
     }
   };
@@ -76,9 +82,11 @@ export function DesignBoardProvider({ children }) {
     try {
       await designBoardService.deleteBoard(boardId);
       setBoards((prev) => prev.filter((b) => b.id !== boardId && b._id !== boardId));
+      showToast({ type: 'info', message: 'Design board deleted.' });
       return true;
     } catch (err) {
       console.error('Failed to delete board:', err);
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to delete design board.' });
       throw err;
     }
   };
@@ -96,9 +104,11 @@ export function DesignBoardProvider({ children }) {
     try {
       const updated = await designBoardService.saveBoardItem(boardId, itemSnapshot);
       setBoards((prev) => prev.map((b) => (b.id === boardId || b._id === boardId ? updated : b)));
+      showToast({ type: 'success', message: 'Item saved to design board.' });
       return updated;
     } catch (err) {
       console.error('Failed to add item to board:', err);
+      showToast({ type: 'error', message: err.response?.data?.message || 'Could not save item to design board.' });
       throw err;
     }
   };
@@ -156,9 +166,11 @@ export function DesignBoardProvider({ children }) {
     try {
       const updated = await designBoardService.removeBoardItem(boardId, boardItemId);
       setBoards((prev) => prev.map((b) => (b.id === boardId || b._id === boardId ? updated : b)));
+      showToast({ type: 'info', message: 'Item removed from design board.' });
       return updated;
     } catch (err) {
       console.error('Failed to remove item from board:', err);
+      showToast({ type: 'error', message: err.response?.data?.message || 'Could not remove item from design board.' });
       throw err;
     }
   };
@@ -168,9 +180,11 @@ export function DesignBoardProvider({ children }) {
     try {
       const updated = await designBoardService.saveRoomLayout(boardId, roomLayout);
       setBoards((prev) => prev.map((b) => (b.id === boardId || b._id === boardId ? updated : b)));
+      showToast({ type: 'success', message: 'Room layout saved to design board.' });
       return updated;
     } catch (err) {
       console.error('Failed to save room layout to board:', err);
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to save room layout.' });
       throw err;
     }
   };

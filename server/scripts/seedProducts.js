@@ -39,8 +39,6 @@ function classifyProductFields(prod) {
     primaryMaterial: prod.primaryMaterial,
     description: prod.description,
     editorialNote: prod.editorialNote,
-    image: prod.image,
-    gallery: prod.gallery || [],
     fallback: prod.fallback || '/assets/placeholders/placeholder-product.svg',
     tag: prod.tag,
     customizable: Boolean(prod.customizable),
@@ -57,6 +55,8 @@ function classifyProductFields(prod) {
   };
 
   const operationalDefaults = {
+    image: prod.image,
+    gallery: prod.gallery || [],
     inStock: prod.inStock !== false,
     stockCount: typeof prod.stockCount === 'number' ? prod.stockCount : 10,
     featured: Boolean(prod.featured),

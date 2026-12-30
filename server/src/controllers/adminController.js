@@ -1,6 +1,7 @@
 import { adminService } from '../services/adminService.js';
 import { productService } from '../services/productService.js';
 import { offerService } from '../services/offerService.js';
+import { orderService } from '../services/orderService.js';
 import { ApiResponse } from '../utils/apiResponse.js';
 
 export const adminController = {
@@ -58,6 +59,35 @@ export const adminController = {
     try {
       const updated = await adminService.updateProduct(req.params.id, req.body);
       return ApiResponse.success(res, 200, 'Product updated successfully', updated);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async uploadProductImage(req, res, next) {
+    try {
+      const updated = await adminService.uploadProductImage(req.params.id, req.file || null, {
+        setAsPrimary: req.body?.setAsPrimary,
+      });
+      return ApiResponse.success(res, 200, 'Product image uploaded successfully', updated);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async setPrimaryProductImage(req, res, next) {
+    try {
+      const updated = await adminService.setPrimaryProductImage(req.params.id, req.body?.imageUrl);
+      return ApiResponse.success(res, 200, 'Primary product image updated successfully', updated);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async removeProductImage(req, res, next) {
+    try {
+      const updated = await adminService.removeProductImage(req.params.id, req.body?.imageUrl);
+      return ApiResponse.success(res, 200, 'Product image removed successfully', updated);
     } catch (err) {
       next(err);
     }
@@ -122,6 +152,30 @@ export const adminController = {
     try {
       const result = await offerService.deleteOffer(req.params.id);
       return ApiResponse.success(res, 200, 'Offer deleted successfully', result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getOrders(req, res, next) {
+    try {
+      const orders = await orderService.adminListOrders({
+        status: req.query.status,
+        search: req.query.search,
+      });
+      return ApiResponse.success(res, 200, 'Orders retrieved successfully', { orders });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateOrderStatus(req, res, next) {
+    try {
+      const order = await orderService.adminUpdateOrderStatus(req.params.id, {
+        status: req.body.status,
+        note: req.body.note,
+      });
+      return ApiResponse.success(res, 200, 'Order status updated successfully', { order });
     } catch (err) {
       next(err);
     }

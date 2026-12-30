@@ -7,6 +7,7 @@ import Button from '../components/common/Button';
 import EmptyState from '../components/common/EmptyState';
 import SwatchSelector from '../components/customizer/SwatchSelector';
 import PriceBreakdownCard from '../components/customizer/PriceBreakdownCard';
+import FurnitureMaterialPreview from '../components/customizer/FurnitureMaterialPreview';
 import productService from '../services/productService';
 import { getDefaultConfiguration, calculateConfiguredPrice } from '../utils/pricingEngine';
 
@@ -23,6 +24,20 @@ export default function ProductCustomizerPage() {
 
   const [configuration, setConfiguration] = useState({ fabricId: null, finishId: null, sizeId: null });
   const [imgSrc, setImgSrc] = useState('/assets/placeholders/placeholder-product.svg');
+  const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
+  const [previewMode, setPreviewMode] = useState('material'); // 'material' | 'photo'
+
+  const galleryImages = useMemo(() => {
+    if (!product) return [];
+    const list = [];
+    if (product.image) list.push(product.image);
+    if (Array.isArray(product.gallery)) {
+      for (const img of product.gallery) {
+        if (img && !list.includes(img)) list.push(img);
+      }
+    }
+    return list.length > 0 ? list : [product.fallback || '/assets/placeholders/placeholder-product.svg'];
+  }, [product]);
 
   const fetchProduct = useCallback(async () => {
     if (!productId) return;
@@ -41,6 +56,7 @@ export default function ProductCustomizerPage() {
         setProduct(data);
         const defaults = getDefaultConfiguration(data);
         setConfiguration(defaults);
+        setActiveGalleryIndex(0);
         setImgSrc(data.image || '/assets/placeholders/placeholder-product.svg');
         setIsFallback(Boolean(result.isFallback));
       }
@@ -234,14 +250,57 @@ export default function ProductCustomizerPage() {
           {/* Left Column: Staged Architectural Product Canvas (7 Cols) */}
           <div className="lg:col-span-7 space-y-6">
             <div className="card-architectural p-6 bg-white overflow-hidden space-y-4 shadow-subtle">
+              {/* Preview Mode Toggle */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-taupe font-medium">
+                  {previewMode === 'material'
+                    ? 'Layered Material & Finish Preview — upholstered and timber regions update live'
+                    : 'Studio Product Photograph'}
+                </span>
+                <div className="inline-flex rounded border border-sand/60 bg-ivory-subtle p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('material')}
+                    className={`px-3 py-1 rounded font-medium transition-colors ${
+                      previewMode === 'material'
+                        ? 'bg-forest text-ivory shadow-xs'
+                        : 'text-charcoal-muted hover:text-charcoal'
+                    }`}
+                  >
+                    Live Material Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('photo')}
+                    className={`px-3 py-1 rounded font-medium transition-colors ${
+                      previewMode === 'photo'
+                        ? 'bg-forest text-ivory shadow-xs'
+                        : 'text-charcoal-muted hover:text-charcoal'
+                    }`}
+                  >
+                    Studio Photo
+                  </button>
+                </div>
+              </div>
+
               {/* Product Visual Canvas */}
               <div className="relative aspect-[4/3] bg-ivory-subtle rounded border border-sand/40 overflow-hidden flex items-center justify-center">
-                <img
-                  src={imgSrc}
-                  alt={product.name}
-                  onError={handleImageError}
-                  className="w-full h-full object-contain p-4 transition-transform duration-500 ease-out"
-                />
+                {previewMode === 'material' ? (
+                  <FurnitureMaterialPreview
+                    productId={product.id}
+                    fabricColor={selectedFabric?.colorHex || '#EAE5DB'}
+                    fabricTexture={selectedFabric?.texture || 'linen'}
+                    finishColor={selectedFinish?.colorHex || '#D8C8B5'}
+                    sizeId={configuration.sizeId}
+                  />
+                ) : (
+                  <img
+                    src={galleryImages[activeGalleryIndex] || imgSrc}
+                    alt={product.name}
+                    onError={handleImageError}
+                    className="w-full h-full object-contain p-4 transition-transform duration-500 ease-out"
+                  />
+                )}
 
                 {/* Floating Active Configuration Summary Overlay */}
                 <div className="absolute bottom-3 left-3 right-3 p-3 bg-white/95 backdrop-blur-md rounded border border-sand/50 shadow-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -250,11 +309,11 @@ export default function ProductCustomizerPage() {
                       <div className="flex items-center gap-1.5" title={`Fabric: ${selectedFabric.name}`}>
                         {selectedFabric.colorHex && (
                           <span
-                            className="w-3.5 h-3.5 rounded-full border border-sand/70 shrink-0"
+                            className="w-4 h-4 rounded-full border border-sand/70 shrink-0 shadow-xs"
                             style={{ backgroundColor: selectedFabric.colorHex }}
                           />
                         )}
-                        <span className="text-charcoal font-medium truncate max-w-[120px]">
+                        <span className="text-charcoal font-medium truncate max-w-[140px]">
                           {selectedFabric.name}
                         </span>
                       </div>
@@ -263,11 +322,11 @@ export default function ProductCustomizerPage() {
                       <div className="flex items-center gap-1.5" title={`Finish: ${selectedFinish.name}`}>
                         {selectedFinish.colorHex && (
                           <span
-                            className="w-3.5 h-3.5 rounded-full border border-sand/70 shrink-0"
+                            className="w-4 h-4 rounded-full border border-sand/70 shrink-0 shadow-xs"
                             style={{ backgroundColor: selectedFinish.colorHex }}
                           />
                         )}
-                        <span className="text-charcoal font-medium truncate max-w-[120px]">
+                        <span className="text-charcoal font-medium truncate max-w-[140px]">
                           {selectedFinish.name}
                         </span>
                       </div>
@@ -282,6 +341,34 @@ export default function ProductCustomizerPage() {
                 </div>
               </div>
 
+              {/* Multi-image Thumbnail Switcher (when available) */}
+              {galleryImages.length > 1 && (
+                <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                  {galleryImages.map((img, idx) => (
+                    <button
+                      key={`${img}-${idx}`}
+                      type="button"
+                      onClick={() => setActiveGalleryIndex(idx)}
+                      className={`w-16 h-14 rounded overflow-hidden border-2 shrink-0 bg-ivory-subtle transition-all ${
+                        idx === activeGalleryIndex
+                          ? 'border-forest ring-1 ring-forest'
+                          : 'border-sand/50 opacity-75 hover:opacity-100'
+                      }`}
+                      aria-label={`Preview angle ${idx + 1}`}
+                    >
+                      <img
+                        src={img}
+                        alt={`${product.name} preview ${idx + 1}`}
+                        onError={(e) => {
+                          e.currentTarget.src = product.fallback || '/assets/placeholders/placeholder-product.svg';
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* Architectural Dimensions & Technical Spec */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs">
                 <div className="p-3 bg-ivory-subtle rounded border border-sand/40">
@@ -289,7 +376,9 @@ export default function ProductCustomizerPage() {
                     Dimensions
                   </span>
                   <span className="text-charcoal font-mono mt-0.5 block">
-                    {product.dimensions?.width} &times; {product.dimensions?.depth} &times; {product.dimensions?.height} {product.dimensions?.unit || 'cm'}
+                    {Math.round((product.dimensions?.width || 0) * (selectedSize?.scaleFactor || 1))} &times;{' '}
+                    {Math.round((product.dimensions?.depth || 0) * (selectedSize?.scaleFactor || 1))} &times;{' '}
+                    {product.dimensions?.height} {product.dimensions?.unit || 'cm'}
                   </span>
                 </div>
 
@@ -298,7 +387,7 @@ export default function ProductCustomizerPage() {
                     Primary Material
                   </span>
                   <span className="text-charcoal mt-0.5 block truncate">
-                    {product.material}
+                    {product.primaryMaterial || product.material || 'Solid Hardwood'}
                   </span>
                 </div>
 
@@ -335,12 +424,26 @@ export default function ProductCustomizerPage() {
                 </div>
               </div>
 
-              {/* 1. Upholstery Fabric Selection (Only if product has fabrics) */}
+              {/* 1. Upholstery / Shade / Cushion Selection (Only if product has fabrics) */}
               {fabrics.length > 0 && (
                 <div className="border-b border-sand/30 pb-6">
                   <SwatchSelector
-                    title="1. Upholstery Textile"
-                    subtitle="Select from tactile linen, bouclé, or saddle leather"
+                    title={
+                      product.id === 'lamp-kanso-stone'
+                        ? '1. Lampshade Material & Colour'
+                        : product.id === 'bench-kyoto'
+                          ? '1. Seat Cushion & Cane Option'
+                          : product.id === 'wardrobe-koto'
+                            ? '1. Linen Door Panel Finish'
+                            : '1. Upholstery Textile'
+                    }
+                    subtitle={
+                      product.id === 'lamp-kanso-stone'
+                        ? 'Select woven drum lampshade colour and textile'
+                        : product.id === 'bench-kyoto'
+                          ? 'Keep bare woven cane or add a tailored seat cushion'
+                          : 'Select from tactile linen, bouclé, cotton, or velvet'
+                    }
                     options={fabrics}
                     selectedId={configuration.fabricId}
                     onSelect={(id) => setConfiguration((prev) => ({ ...prev, fabricId: id }))}
@@ -349,12 +452,26 @@ export default function ProductCustomizerPage() {
                 </div>
               )}
 
-              {/* 2. Timber Finish Selection (Only if product has finishes) */}
+              {/* 2. Timber / Stone / Metal Finish Selection (Only if product has finishes) */}
               {finishes.length > 0 && (
                 <div className="border-b border-sand/30 pb-6">
                   <SwatchSelector
-                    title={fabrics.length > 0 ? "2. Timber Finish" : "1. Timber Finish"}
-                    subtitle="Artisanal hand-rubbed organic oil and wax finishes"
+                    title={
+                      (() => {
+                        const stepNum = fabrics.length > 0 ? 2 : 1;
+                        if (product.id === 'lamp-kanso-stone') return `${stepNum}. Travertine Stone Finish`;
+                        if (product.id === 'pendant-scandi-dome') return `${stepNum}. Dome Shade & Metal Finish`;
+                        if (product.id === 'mirror-arch-oslo') return `${stepNum}. Arch Frame Wood Finish`;
+                        return `${stepNum}. Timber Finish`;
+                      })()
+                    }
+                    subtitle={
+                      product.id === 'lamp-kanso-stone'
+                        ? 'Natural honed Italian travertine base variants'
+                        : product.id === 'pendant-scandi-dome'
+                          ? 'Powder-coated spun aluminum dome and hardwood finial'
+                          : 'Artisanal hand-rubbed organic oil and wax finishes'
+                    }
                     options={finishes}
                     selectedId={configuration.finishId}
                     onSelect={(id) => setConfiguration((prev) => ({ ...prev, finishId: id }))}
@@ -363,25 +480,33 @@ export default function ProductCustomizerPage() {
                 </div>
               )}
 
-              {/* 3. Architectural Size / Scale Selection */}
-              {sizes.length > 0 && (
-                <div>
-                  <SwatchSelector
-                    title={
-                      fabrics.length > 0 && finishes.length > 0
-                        ? "3. Architectural Proportion & Scale"
-                        : fabrics.length > 0 || finishes.length > 0
-                        ? "2. Architectural Proportion & Scale"
-                        : "1. Architectural Proportion & Scale"
-                    }
-                    subtitle="Proportions engineered for intimate nooks or grand residences"
-                    options={sizes}
-                    selectedId={configuration.sizeId}
-                    onSelect={(id) => setConfiguration((prev) => ({ ...prev, sizeId: id }))}
-                    type="size"
-                  />
-                </div>
-              )}
+              {/* 3. Seating Configuration (for eligible seating) or Architectural Size / Scale */}
+              {sizes.length > 0 && (() => {
+                const isSeatingConfig =
+                  product.category === 'Seating' &&
+                  sizes.some((s) => /seater|sectional/i.test(s.name || s.id));
+                const stepNum = fabrics.length > 0 && finishes.length > 0 ? 3 : fabrics.length > 0 || finishes.length > 0 ? 2 : 1;
+                return (
+                  <div>
+                    <SwatchSelector
+                      title={
+                        isSeatingConfig
+                          ? `${stepNum}. Seating Configuration & Scale`
+                          : `${stepNum}. Architectural Proportion & Scale`
+                      }
+                      subtitle={
+                        isSeatingConfig
+                          ? 'Choose seating capacity and proportional width for your space'
+                          : 'Proportions engineered for intimate nooks or grand residences'
+                      }
+                      options={sizes}
+                      selectedId={configuration.sizeId}
+                      onSelect={(id) => setConfiguration((prev) => ({ ...prev, sizeId: id }))}
+                      type="size"
+                    />
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Dynamic Additive Pricing Breakdown Ledger */}

@@ -1,13 +1,20 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
 import { wishlistService } from '../services/wishlistService';
 import { designBoardService } from '../services/designBoardService';
+import { useToast } from './ToastContext';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const { showToast } = useToast();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const userRef = useRef(null);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   /**
    * Safe, non-blocking guest-to-account migration helper.
@@ -62,14 +69,21 @@ export function AuthProvider({ children }) {
 
     // Listen for silent refresh failure events from api.js
     const handleSessionExpired = () => {
+      const hadSession = Boolean(userRef.current);
       setUser(null);
+      if (hadSession) {
+        showToast({
+          type: 'info',
+          message: 'Your session expired. Please sign in again.',
+        });
+      }
     };
 
     window.addEventListener('decora:session-expired', handleSessionExpired);
     return () => {
       window.removeEventListener('decora:session-expired', handleSessionExpired);
     };
-  }, [checkAuth]);
+  }, [checkAuth, showToast]);
 
   /**
    * Authenticates user credentials via POST /auth/login.
@@ -78,6 +92,10 @@ export function AuthProvider({ children }) {
     const response = await api.post('/auth/login', credentials);
     const authenticatedUser = response.data.data.user;
     setUser(authenticatedUser);
+    showToast({
+      type: 'success',
+      message: `Welcome back, ${authenticatedUser.fullName || authenticatedUser.email}!`,
+    });
 
     // Non-blocking guest migration
     migrateGuestData().catch((err) => console.warn('Background guest migration note:', err));
@@ -92,6 +110,10 @@ export function AuthProvider({ children }) {
     const response = await api.post('/auth/register', userData);
     const newUser = response.data.data.user;
     setUser(newUser);
+    showToast({
+      type: 'success',
+      message: 'Account created successfully. Welcome to Décora!',
+    });
 
     // Non-blocking guest migration
     migrateGuestData().catch((err) => console.warn('Background guest migration note:', err));
@@ -110,6 +132,10 @@ export function AuthProvider({ children }) {
     } finally {
       setUser(null);
       designBoardService.setAuthMode(false);
+      showToast({
+        type: 'info',
+        message: 'You have been signed out.',
+      });
     }
   };
 

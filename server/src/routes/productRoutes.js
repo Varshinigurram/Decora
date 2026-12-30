@@ -10,6 +10,9 @@ router.get('/', validateProductQuery, productController.getProducts);
 // 2. Distinct Filter Metadata & Bounds (Placed before /:id to prevent route collision)
 router.get('/filters/meta', productController.getFilterMeta);
 
+// 2.5. Uploaded Product Media (Placed before /:id to prevent route collision)
+router.get('/media/:storageKey', productController.getProductMedia);
+
 // 3. Resolve Single Product by URL Slug (Placed before /:id)
 router.get('/slug/:slug', productController.getProductBySlug);
 

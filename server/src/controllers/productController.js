@@ -1,6 +1,7 @@
 import { productService } from '../services/productService.js';
 import { pricingService } from '../services/pricingService.js';
 import { offerService } from '../services/offerService.js';
+import { storageService } from '../services/storageService.js';
 import { apiResponse } from '../utils/apiResponse.js';
 
 export const productController = {
@@ -105,6 +106,31 @@ export const productController = {
     try {
       const filters = await productService.getFilterMetadata();
       return apiResponse.success(res, filters, 'Filter metadata retrieved successfully.');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  /**
+   * GET /api/v1/products/media/:storageKey
+   * Streams an uploaded product image from local persistent storage.
+   */
+  async getProductMedia(req, res, next) {
+    try {
+      const { storageKey } = req.params;
+      const buffer = await storageService.readProductImage(storageKey);
+
+      const lower = storageKey.toLowerCase();
+      const contentType = lower.endsWith('.png')
+        ? 'image/png'
+        : lower.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.status(200).send(buffer);
     } catch (error) {
       next(error);
     }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Sliders, ArrowUpRight } from 'lucide-react';
 import PriceDisplay from '../common/PriceDisplay';
@@ -14,6 +14,10 @@ export default function ProductCard({
   const isWishlisted = propIsWishlisted !== undefined ? propIsWishlisted : isInWishlist(product?.id);
   const [imgSrc, setImgSrc] = useState(product?.image || '/assets/placeholders/placeholder-product.svg');
   const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    setImgSrc(product?.image || '/assets/placeholders/placeholder-product.svg');
+  }, [product?.image]);
 
   const handleImageError = () => {
     setImgSrc(product?.fallback || '/assets/placeholders/placeholder-product.svg');

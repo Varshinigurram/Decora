@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { UploadCloud, X, CheckCircle, AlertCircle, Image as ImageIcon, RefreshCw, Clock } from 'lucide-react';
 import Button from '../components/common/Button';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
 const GUEST_CONSULTATIONS_KEY = 'decora_guest_consultations';
@@ -31,6 +32,7 @@ function formatFileSize(bytes) {
 
 export default function ConsultationPage() {
   const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
   const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -176,7 +178,10 @@ export default function ConsultationPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      showToast({ type: 'error', message: 'Please fix the highlighted fields before submitting.' });
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError('');
@@ -203,6 +208,7 @@ export default function ConsultationPage() {
         const created = res.data.data;
         setSubmittedRecord(created);
         setPreviousConsultations((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
+        showToast({ type: 'success', message: 'Consultation request submitted successfully!' });
         if (!isAuthenticated) {
           try {
             const raw = localStorage.getItem(GUEST_CONSULTATIONS_KEY);
@@ -220,13 +226,16 @@ export default function ConsultationPage() {
         }));
         clearSelectedFile();
       } else {
-        setSubmitError('Unable to submit consultation request. Please try again.');
+        const msg = 'Unable to submit consultation request. Please try again.';
+        setSubmitError(msg);
+        showToast({ type: 'error', message: msg });
       }
     } catch (err) {
       const message = !err.response
         ? 'Unable to reach the server. Please check your connection and try again.'
         : err.response?.data?.message || 'Unable to submit consultation request. Please review your details.';
       setSubmitError(message);
+      showToast({ type: 'error', message });
     } finally {
       setIsSubmitting(false);
     }

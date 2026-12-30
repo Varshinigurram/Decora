@@ -194,10 +194,36 @@ export const boardService = {
 
     // 2. Authoritative pricing calculation
     if (product.customizable) {
-      const calcResult = pricingService.calculateConfiguredPrice(product, configuration, activeOffers);
+      const hasExplicitConfig =
+        configuration &&
+        (configuration.fabricId || configuration.finishId || configuration.sizeId);
+
+      let effectiveConfig = configuration || {};
+      if (!hasExplicitConfig) {
+        const { fabrics = [], finishes = [], sizes = [] } = product.customizationOptions || {};
+        const defaultFab = fabrics.find((f) => f.delta === 0) || fabrics[0] || null;
+        const defaultFin = finishes.find((f) => f.delta === 0) || finishes[0] || null;
+        const defaultSize = sizes.find((s) => s.delta === 0) || sizes[0] || null;
+        effectiveConfig = {
+          fabricId: defaultFab?.id || null,
+          finishId: defaultFin?.id || null,
+          sizeId: defaultSize?.id || null,
+        };
+      }
+
+      const calcResult = pricingService.calculateConfiguredPrice(product, effectiveConfig, activeOffers);
       unitPrice = calcResult.finalPrice;
       selectedOptions = calcResult.selectedOptions;
-      isCustomized = true;
+      isCustomized = Boolean(
+        hasExplicitConfig &&
+          ((calcResult.fabricAdjustment || 0) !== 0 ||
+            (calcResult.finishAdjustment || 0) !== 0 ||
+            (calcResult.sizeAdjustment || 0) !== 0 ||
+            hasExplicitConfig)
+      );
+      if (!hasExplicitConfig) {
+        isCustomized = false;
+      }
       if (calcResult.appliedOffer) {
         appliedOfferSnapshot = {
           offerId: calcResult.appliedOffer.offerId,

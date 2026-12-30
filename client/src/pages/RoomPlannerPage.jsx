@@ -21,6 +21,7 @@ import {
   validateConfiguration,
 } from '../utils/pricingEngine';
 import { useDesignBoards } from '../context/DesignBoardContext';
+import { useToast } from '../context/ToastContext';
 
 /**
  * Computes responsive width & depth (in cm) for a product based on its selected size option.
@@ -76,6 +77,7 @@ export default function RoomPlannerPage() {
   const customHandoffItem = location.state?.configuredProduct || null;
 
   const { getBoardById, saveRoomLayoutToBoard, isLoading: isBoardsLoading } = useDesignBoards();
+  const { showToast } = useToast();
 
   // Active linked board (if boardId param exists)
   const board = useMemo(() => {
@@ -389,6 +391,7 @@ export default function RoomPlannerPage() {
 
     setPlacedItems((prev) => [...prev, clampedItem]);
     setSelectedInstanceId(clampedItem.instanceId);
+    showToast({ type: 'success', message: `Added ${canonicalProduct.name} to room plan.` });
   };
 
   // Update configuration specifically for ONE placed instance
@@ -452,6 +455,7 @@ export default function RoomPlannerPage() {
     if (selectedInstanceId === instanceId) {
       setSelectedInstanceId(null);
     }
+    showToast({ type: 'info', message: 'Removed furniture piece from room plan.' });
   };
 
   // Reset entire floorplan

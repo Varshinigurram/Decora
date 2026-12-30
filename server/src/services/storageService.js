@@ -13,8 +13,10 @@ export const STORAGE_ROOT_DIR = process.env.STORAGE_ROOT_DIR
 
 export const CONSULTATION_STORAGE_DIR = path.join(STORAGE_ROOT_DIR, 'consultations');
 export const OFFER_STORAGE_DIR = path.join(STORAGE_ROOT_DIR, 'offers');
+export const PRODUCT_STORAGE_DIR = path.join(STORAGE_ROOT_DIR, 'products');
 export const MAX_CONSULTATION_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_OFFER_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const SAFE_STORAGE_KEY_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
@@ -171,5 +173,29 @@ export const storageService = {
 
   async deleteOfferImage(storageKey) {
     return deleteImageFromDir(OFFER_STORAGE_DIR, storageKey);
+  },
+
+  async saveProductImage(file) {
+    return saveImageToDir(PRODUCT_STORAGE_DIR, file, MAX_PRODUCT_IMAGE_BYTES, 'product-image');
+  },
+
+  async readProductImage(storageKey) {
+    return readImageFromDir(
+      PRODUCT_STORAGE_DIR,
+      storageKey,
+      'Uploaded product image file was not found.'
+    );
+  },
+
+  async deleteProductImage(storageKey) {
+    return deleteImageFromDir(PRODUCT_STORAGE_DIR, storageKey);
+  },
+
+  extractProductStorageKey(imageUrl) {
+    if (!imageUrl || typeof imageUrl !== 'string') return null;
+    const prefix = '/api/v1/products/media/';
+    if (!imageUrl.startsWith(prefix)) return null;
+    const candidate = imageUrl.slice(prefix.length).split('?')[0].trim();
+    return SAFE_STORAGE_KEY_REGEX.test(candidate) ? candidate : null;
   },
 };

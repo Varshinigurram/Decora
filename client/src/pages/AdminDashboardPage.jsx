@@ -4,6 +4,8 @@ import { Shield, RefreshCw, Package, Users, Layers, MessageSquare, CheckCircle, 
 import Button from '../components/common/Button';
 import PriceDisplay from '../components/common/PriceDisplay';
 import AdminOffersSection from '../components/admin/AdminOffersSection';
+import AdminOrdersSection from '../components/admin/AdminOrdersSection';
+import ProductImagesModal from '../components/admin/ProductImagesModal';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -15,11 +17,13 @@ export default function AdminDashboardPage() {
   const [consultationFilter, setConsultationFilter] = useState('All');
   const [products, setProducts] = useState([]);
   const [offers, setOffers] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [activeTab, setActiveTab] = useState('consultations'); // 'consultations' | 'products' | 'offers'
   const [feedbackMsg, setFeedbackMsg] = useState(null);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [imageModalProduct, setImageModalProduct] = useState(null);
   const [pricingForm, setPricingForm] = useState({ basePrice: '', customizationOptions: {} });
   const [pricingError, setPricingError] = useState('');
   const [previewConsultation, setPreviewConsultation] = useState(null);
@@ -30,11 +34,12 @@ export default function AdminDashboardPage() {
   const fetchDashboardData = async () => {
     try {
       setIsLoading(true);
-      const [statsSettled, consultSettled, prodSettled, offersSettled] = await Promise.allSettled([
+      const [statsSettled, consultSettled, prodSettled, offersSettled, ordersSettled] = await Promise.allSettled([
         api.get('/admin/dashboard'),
         api.get('/admin/consultations'),
         api.get('/admin/products?limit=48'),
         api.get('/admin/offers'),
+        api.get('/admin/orders'),
       ]);
 
       const failedSections = [];
@@ -69,6 +74,14 @@ export default function AdminDashboardPage() {
         setOffers([]);
         failedSections.push('offers');
         console.warn('Dashboard offers query failed:', offersSettled.status === 'rejected' ? offersSettled.reason : offersSettled.value?.data);
+      }
+
+      if (ordersSettled.status === 'fulfilled' && ordersSettled.value.data?.success) {
+        setOrders(ordersSettled.value.data.data.orders || []);
+      } else {
+        setOrders([]);
+        failedSections.push('orders');
+        console.warn('Dashboard orders query failed:', ordersSettled.status === 'rejected' ? ordersSettled.reason : ordersSettled.value?.data);
       }
 
       if (failedSections.length === 4) {
@@ -415,6 +428,17 @@ export default function AdminDashboardPage() {
           <Tag className="w-4 h-4" />
           <span>Seasonal Offers ({offers.length})</span>
         </button>
+        <button
+          onClick={() => setActiveTab('orders')}
+          className={`pb-3 text-sm font-medium transition-colors border-b-2 flex items-center gap-2 ${
+            activeTab === 'orders'
+              ? 'border-forest text-forest font-semibold'
+              : 'border-transparent text-taupe hover:text-charcoal'
+          }`}
+        >
+          <Package className="w-4 h-4" />
+          <span>Orders ({orders.length})</span>
+        </button>
       </div>
 
       {/* Tab 1: Consultation Pipeline */}
@@ -551,7 +575,7 @@ export default function AdminDashboardPage() {
                     <th className="p-3">Customizable</th>
                     <th className="p-3">In Stock</th>
                     <th className="p-3">Featured</th>
-                    <th className="p-3 text-right">Pricing</th>
+                    <th className="p-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand/30">
@@ -617,15 +641,26 @@ export default function AdminDashboardPage() {
                         </button>
                       </td>
                       <td className="p-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openPricingModal(prod)}
-                          disabled={isUpdating}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-sand bg-white text-charcoal hover:border-forest hover:text-forest transition-colors text-[11px] font-medium"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          <span>Edit Pricing</span>
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setImageModalProduct(prod)}
+                            disabled={isUpdating}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-sand bg-white text-charcoal hover:border-forest hover:text-forest transition-colors text-[11px] font-medium"
+                          >
+                            <ImageIcon className="w-3 h-3" />
+                            <span>Images ({(prod.gallery?.length || (prod.image ? 1 : 0))})</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openPricingModal(prod)}
+                            disabled={isUpdating}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-sand bg-white text-charcoal hover:border-forest hover:text-forest transition-colors text-[11px] font-medium"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Edit Pricing</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -647,6 +682,18 @@ export default function AdminDashboardPage() {
             if (msg?.type === 'success') {
               setTimeout(() => setFeedbackMsg(null), 3500);
             }
+          }}
+        />
+      )}
+
+      {/* Tab 4: Customer Orders */}
+      {activeTab === 'orders' && (
+        <AdminOrdersSection
+          orders={orders}
+          onOrdersChanged={fetchDashboardData}
+          onFeedback={(msg) => {
+            setFeedbackMsg(msg);
+            setTimeout(() => setFeedbackMsg(null), 3500);
           }}
         />
       )}
@@ -814,6 +861,22 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+      <ProductImagesModal
+        isOpen={Boolean(imageModalProduct)}
+        onClose={() => setImageModalProduct(null)}
+        product={imageModalProduct}
+        onProductUpdated={(updatedProd, msg) => {
+          const targetId = updatedProd.id || updatedProd.productId;
+          setProducts((prev) =>
+            prev.map((p) => (p.id === targetId || p.productId === targetId ? updatedProd : p))
+          );
+          setImageModalProduct(updatedProd);
+          if (msg) {
+            setFeedbackMsg(msg);
+            setTimeout(() => setFeedbackMsg(null), 3500);
+          }
+        }}
+      />
       </div>
     </div>
   );

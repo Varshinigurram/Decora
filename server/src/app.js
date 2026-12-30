@@ -35,7 +35,7 @@ const corsOptions = {
   },
   credentials: true, // Required for Axios withCredentials: true (HTTP-only session cookies)
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Idempotency-Key'],
   optionsSuccessStatus: 204,
 };
 

@@ -181,7 +181,7 @@ describe('Décora Day 13 — Design Board & Room Layout API Test Suite (27 Scena
     assert.equal(res.data.data.totalEstimatedBudget, 18500);
   });
 
-  test('9. Add non-customizable product with custom options is rejected (400)', async () => {
+  test('9. Add product with unsupported fabric option (table-kanso) is rejected (400)', async () => {
     const res = await makeRequest(`/boards/${createdBoardId}/items`, {
       method: 'POST',
       headers: { Cookie: userACookies },
@@ -191,7 +191,7 @@ describe('Décora Day 13 — Design Board & Room Layout API Test Suite (27 Scena
       },
     });
     assert.equal(res.status, 400);
-    assert.equal(res.data.code, 'PRODUCT_NOT_CUSTOMIZABLE');
+    assert.equal(res.data.code, 'INVALID_CUSTOMIZATION_OPTION');
   });
 
   test('10. Add customizable product (chair-komorebi) calculates authoritative price (₹33,700)', async () => {

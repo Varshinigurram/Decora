@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   RefreshCw,
   WifiOff,
+  ShoppingBag,
 } from 'lucide-react';
 import Breadcrumbs from '../components/common/Breadcrumbs';
 import PriceDisplay from '../components/common/PriceDisplay';
@@ -28,14 +29,20 @@ import AddToBoardModal from '../components/designBoards/AddToBoardModal';
 import productService from '../services/productService';
 import { getRelatedProducts } from '../data/products';
 import { useWishlist } from '../context/WishlistContext';
+import { useCart } from '../context/CartContext';
 import { useAuthGate } from '../context/AuthGateContext';
+import { useToast } from '../context/ToastContext';
 import { calculateConfiguredPrice } from '../utils/pricingEngine';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const { addToCart } = useCart();
   const { requireAuth } = useAuthGate();
+  const { showToast } = useToast();
+  const [cartFeedback, setCartFeedback] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
 
   // Async Product API State
   const [product, setProduct] = useState(null);
@@ -257,6 +264,7 @@ export default function ProductDetailPage() {
         {/* Left Column: Gallery (7 Cols) */}
         <div className="lg:col-span-7 lg:sticky lg:top-28">
           <ProductGallery
+            primaryImage={product.image}
             images={product.gallery}
             fallback={product.fallback}
             productName={product.name}
@@ -363,9 +371,84 @@ export default function ProductDetailPage() {
 
           {/* Primary Action Buttons */}
           <div className="space-y-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Button
+                variant="primary"
+                size="lg"
+                className="w-full flex items-center justify-center gap-2 shadow-elevated"
+                disabled={!product.inStock || isAddingToCart}
+                onClick={async () => {
+                  const allowed = requireAuth({
+                    title: 'Sign In to Add to Cart',
+                    description: 'Sign in or create an account to add furniture to your shopping cart.',
+                  });
+                  if (!allowed || isAddingToCart) return;
+                  setIsAddingToCart(true);
+                  try {
+                    await addToCart({ productId: product.id, quantity: 1 });
+                    setCartFeedback(true);
+                    showToast({ type: 'success', message: `${product.name} added to your cart.` });
+                    setTimeout(() => setCartFeedback(false), 2500);
+                  } catch (err) {
+                    const msg = err.response?.data?.message || 'Unable to add item to cart. Please try again.';
+                    showToast({ type: 'error', message: msg });
+                  } finally {
+                    setIsAddingToCart(false);
+                  }
+                }}
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>
+                  {!product.inStock
+                    ? 'Out of Stock'
+                    : isAddingToCart
+                    ? 'Adding...'
+                    : cartFeedback
+                    ? 'Added to Cart!'
+                    : 'Add to Cart'}
+                </span>
+              </Button>
+
+              <Button
+                variant="secondary"
+                size="lg"
+                className="w-full flex items-center justify-center gap-2"
+                disabled={!product.inStock}
+                onClick={() => {
+                  requireAuth(
+                    {
+                      title: 'Sign In to Checkout',
+                      description: 'Please sign in or create an account to purchase this furniture piece.',
+                    },
+                    () => {
+                      const effectivePrice = product.activeOffer
+                        ? Math.max(0, (product.basePrice || 0) - (product.activeOffer.discountAmount || 0))
+                        : (product.basePrice || 0);
+                      navigate('/checkout', {
+                        state: {
+                          buyNowItem: {
+                            productId: product.id,
+                            productSlug: product.slug || product.id,
+                            name: product.name,
+                            image: product.image,
+                            quantity: 1,
+                            unitPrice: effectivePrice,
+                            configuration: {},
+                            selectedOptions: { fabric: null, finish: null, size: null },
+                          },
+                        },
+                      });
+                    }
+                  );
+                }}
+              >
+                <span>Buy Now</span>
+              </Button>
+            </div>
+
             {product.customizable ? (
               <Link to={`/customizer/${product.id}`} className="block">
-                <Button variant="primary" size="lg" className="w-full flex items-center justify-center gap-2 shadow-elevated">
+                <Button variant="secondary" size="md" className="w-full flex items-center justify-center gap-2">
                   <Sliders className="w-4 h-4" />
                   <span>Customize Materials & Finishes</span>
                 </Button>
@@ -374,8 +457,8 @@ export default function ProductDetailPage() {
 
             {/* Add to Design Board Action */}
             <Button
-              variant={product.customizable ? 'secondary' : 'primary'}
-              size={product.customizable ? 'md' : 'lg'}
+              variant="secondary"
+              size="md"
               className="w-full flex items-center justify-center gap-2"
               onClick={handleAddToBoardClick}
             >

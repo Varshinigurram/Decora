@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { useAuthGate } from './AuthGateContext';
+import { useToast } from './ToastContext';
 import { wishlistService } from '../services/wishlistService';
 
 const WishlistContext = createContext(null);
@@ -8,6 +9,7 @@ const WishlistContext = createContext(null);
 export function WishlistProvider({ children }) {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { requireAuth, consumePendingAction } = useAuthGate();
+  const { showToast } = useToast();
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
 
   const [isLoading, setIsLoading] = useState(false);
@@ -104,9 +106,17 @@ export function WishlistProvider({ children }) {
 
     try {
       await wishlistService.toggleWishlist(productId);
+      showToast({
+        type: 'success',
+        message: isAdding ? 'Saved to your wishlist.' : 'Removed from your wishlist.',
+      });
     } catch (err) {
       console.error('Wishlist server toggle failed, rolling back:', err);
       setWishlistIds(previous);
+      showToast({
+        type: 'error',
+        message: 'Could not update wishlist. Please try again.',
+      });
     }
   };
 
@@ -134,9 +144,11 @@ export function WishlistProvider({ children }) {
 
     try {
       await wishlistService.addItem(productId);
+      showToast({ type: 'success', message: 'Saved to your wishlist.' });
     } catch (err) {
       console.error('Wishlist server add failed, rolling back:', err);
       setWishlistIds(previous);
+      showToast({ type: 'error', message: 'Could not save to wishlist. Please try again.' });
     }
   };
 
@@ -151,9 +163,11 @@ export function WishlistProvider({ children }) {
     if (isAuthenticated) {
       try {
         await wishlistService.removeItem(productId);
+        showToast({ type: 'info', message: 'Removed from your wishlist.' });
       } catch (err) {
         console.error('Wishlist server remove failed, rolling back:', err);
         setWishlistIds(previous);
+        showToast({ type: 'error', message: 'Could not remove item from wishlist.' });
       }
     }
   };
@@ -165,12 +179,15 @@ export function WishlistProvider({ children }) {
     if (isAuthenticated) {
       try {
         await wishlistService.clearWishlist();
+        showToast({ type: 'info', message: 'Wishlist cleared.' });
       } catch (err) {
         console.error('Wishlist server clear failed, rolling back:', err);
         setWishlistIds(previous);
+        showToast({ type: 'error', message: 'Could not clear wishlist. Please try again.' });
       }
     } else {
       wishlistService.clearGuestStorage();
+      showToast({ type: 'info', message: 'Wishlist cleared.' });
     }
   };
 
