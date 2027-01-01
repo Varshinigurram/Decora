@@ -61,11 +61,11 @@ async function startServer() {
     // 1. Connect to Database (Required before listening)
     await connectDB();
 
-    // 2. Start Express HTTP Server
-    serverInstance = app.listen(env.PORT, () => {
-      console.log(`[Server] Express server listening on http://localhost:${env.PORT}`);
-      console.log(`[Server] Health check available at: http://localhost:${env.PORT}/api/v1/health`);
-      console.log(`[Server] Readiness probe available at: http://localhost:${env.PORT}/api/v1/ready`);
+    // 2. Start Express HTTP Server (bind to 0.0.0.0 for cloud hosts like Render)
+    serverInstance = app.listen(env.PORT, '0.0.0.0', () => {
+      console.log(`[Server] Express server listening on 0.0.0.0:${env.PORT}`);
+      console.log(`[Server] Health check available at: /api/v1/health`);
+      console.log(`[Server] Readiness probe available at: /api/v1/ready`);
     });
 
     // 3. Handle Port Binding Collisions explicitly - Never silently switch ports

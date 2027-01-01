@@ -9,6 +9,9 @@ import apiRouter from './routes/index.js';
 
 const app = express();
 
+// Trust first reverse proxy hop (Render / load balancers) for accurate IP rate-limiting & HTTPS detection
+app.set('trust proxy', 1);
+
 // 1. HTTP Security Headers via Helmet
 app.use(helmet());
 
@@ -24,7 +27,7 @@ const ALLOWED_DEV_ORIGINS = [
 const corsOptions = {
   origin: (origin, callback) => {
     // Allow requests with no origin (like server-to-server or curl)
-    if (!origin || origin === env.CLIENT_URL) {
+    if (!origin || env.CLIENT_URLS.includes(origin)) {
       return callback(null, true);
     }
     if (env.NODE_ENV === 'development' && ALLOWED_DEV_ORIGINS.includes(origin)) {

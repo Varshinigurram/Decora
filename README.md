@@ -144,3 +144,16 @@ Décora uses **GitHub Actions** (`.github/workflows/ci.yml`) to automatically ve
 - **Viewing Results:** Open the **Actions** tab in the [Varshinigurram/Decora](https://github.com/Varshinigurram/Decora/actions) repository on GitHub and select the **CI** workflow to inspect individual job logs and Pull Request check statuses.
 
 ---
+
+## 🚀 Staging Architecture & Deployment
+
+Décora's staging environment separates hosting and data completely from local development and future production:
+
+- **Frontend:** Vercel (`client/`, `client/vercel.json` SPA routing, `staging` branch)
+- **Backend:** Render Web Service (`server/`, `render.yaml`, `staging` branch)
+- **Database:** MongoDB Atlas (isolated `decora_staging` database)
+- **CI Validation:** `.github/workflows/ci.yml` runs on pushes and Pull Requests targeting `main` and `staging`.
+
+See [docs/STAGING_DEPLOYMENT_GUIDE.md](docs/STAGING_DEPLOYMENT_GUIDE.md) for the full setup checklist, cookie/CORS configuration, and admin provisioning steps, and [docs/DEPLOYMENT_READINESS_REPORT.md](docs/DEPLOYMENT_READINESS_REPORT.md) for the latest readiness audit.
+
+---

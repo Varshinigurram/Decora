@@ -19,7 +19,7 @@ export function validateOrigin(req, res, next) {
 
   // 1. Direct Origin Header Validation
   if (origin) {
-    if (origin === env.CLIENT_URL) {
+    if (env.CLIENT_URLS.includes(origin)) {
       return next();
     }
     return next(new AppError('Cross-origin request blocked: untrusted origin.', 403));
@@ -29,7 +29,7 @@ export function validateOrigin(req, res, next) {
   if (referer) {
     try {
       const refererOrigin = new URL(referer).origin;
-      if (refererOrigin === env.CLIENT_URL) {
+      if (env.CLIENT_URLS.includes(refererOrigin)) {
         return next();
       }
       return next(new AppError('Cross-origin request blocked: untrusted referer.', 403));

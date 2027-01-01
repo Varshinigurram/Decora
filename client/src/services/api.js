@@ -11,8 +11,18 @@ const defaultApiBaseUrl =
     ? `http://${window.location.hostname}:5000/api/v1`
     : 'http://localhost:5000/api/v1';
 
+const configuredBaseUrl =
+  import.meta.env?.VITE_API_BASE_URL ||
+  (typeof process !== 'undefined' && process.env?.VITE_API_BASE_URL);
+
+if (import.meta.env?.PROD && !configuredBaseUrl) {
+  console.error(
+    '[Config] VITE_API_BASE_URL is not configured for this deployed build. Configure it in Vercel environment variables.'
+  );
+}
+
 const api = axios.create({
-  baseURL: import.meta.env?.VITE_API_BASE_URL || (typeof process !== 'undefined' && process.env?.VITE_API_BASE_URL) || defaultApiBaseUrl,
+  baseURL: configuredBaseUrl || defaultApiBaseUrl,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

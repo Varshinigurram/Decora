@@ -18,11 +18,24 @@ function validateEnv() {
 
   const NODE_ENV = process.env.NODE_ENV || 'development';
   const PORT = parseInt(process.env.PORT, 10) || 5000;
-  const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+  const rawClientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const CLIENT_URLS = rawClientUrl
+    .split(',')
+    .map((u) => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const CLIENT_URL = CLIENT_URLS[0] || 'http://localhost:5173';
   const MONGODB_URI = process.env.MONGODB_URI;
   const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
   const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
   const BCRYPT_SALT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 10;
+  const COOKIE_SECURE =
+    process.env.COOKIE_SECURE !== undefined
+      ? process.env.COOKIE_SECURE === 'true'
+      : NODE_ENV === 'production';
+  const rawSameSite = (
+    process.env.COOKIE_SAMESITE || (NODE_ENV === 'production' ? 'none' : 'lax')
+  ).toLowerCase();
+  const COOKIE_SAMESITE = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : 'lax';
 
   // Enforce MONGODB_URI presence - never silently fall back
   if (!MONGODB_URI || MONGODB_URI.trim() === '' || MONGODB_URI === 'your_mongodb_atlas_connection_string') {
@@ -55,10 +68,13 @@ function validateEnv() {
     NODE_ENV,
     PORT,
     CLIENT_URL,
+    CLIENT_URLS,
     MONGODB_URI,
     JWT_ACCESS_SECRET: JWT_ACCESS_SECRET || 'dev_jwt_access_fallback_secret_decora_2026',
     JWT_REFRESH_SECRET: JWT_REFRESH_SECRET || 'dev_jwt_refresh_fallback_secret_decora_2026',
     BCRYPT_SALT_ROUNDS,
+    COOKIE_SECURE: COOKIE_SAMESITE === 'none' ? true : COOKIE_SECURE,
+    COOKIE_SAMESITE,
   };
 }
 
